@@ -2,7 +2,7 @@ import { readdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
 
 const address = "0x9953A02560669C2f057F74D9885e14BD4cA46485";
-const chainId = "97";
+const chainId = "97"; // BNB Smart Chain Testnet
 const buildInfoRoot = "artifacts/build-info";
 
 async function findJsonFiles(directory) {
