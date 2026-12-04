@@ -1,0 +1,51 @@
+name: Dependency remediation
+
+on:
+  push:
+    paths:
+      - "package.json"
+      - ".github/workflows/dependency-remediation.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  lock-and-fix:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: true
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Generate lockfile and apply compatible security fixes
+        run: npm audit fix --package-lock-only --ignore-scripts --no-fund
+      - name: Install exactly from generated lockfile
+        run: npm ci --include=optional --no-audit --no-fund
+      - name: Verify Hardhat native runtime
+        run: node -e "require('@nomicfoundation/edr'); console.log('EDR native runtime loaded')"
+      - name: Compile contracts
+        run: npm run compile
+      - name: Run tests
+        run: npm test
+      - name: Produce dependency audit report
+        if: always()
+        run: |
+          npm audit --json > npm-audit.json || true
+          node -e "const a=require('./npm-audit.json'); const v=a.metadata?.vulnerabilities||{}; const out='## npm audit summary\n\n'+JSON.stringify(v,null,2)+'\n'; require('fs').appendFileSync(process.env.GITHUB_STEP_SUMMARY,out);"
+      - name: Commit generated lockfile
+        if: success()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add package-lock.json
+          if ! git diff --cached --quiet; then
+            git commit -m "chore: lock and remediate npm dependencies"
+            git push
+          else
+            echo "No lockfile changes to commit."
+          fi
