@@ -88,3 +88,33 @@
  .hero h1{font-size:clamp(44px,12vw,66px)}
  .token-section{background-position:center,right 80%}
 }
+
+
+/* Mobile hero: fixed image box prevents broken-image alt text from stretching the page. */
+@media(max-width:640px){
+  .hero{
+    display:block;
+    min-height:760px;
+    padding:18px 6% 320px;
+    overflow:hidden;
+    background:#10051f;
+  }
+  .hero-art{
+    position:absolute;
+    left:0;right:0;bottom:0;top:auto;
+    display:block;
+    width:100%;
+    height:320px;
+    max-height:none;
+    object-fit:contain;
+    object-position:center bottom;
+    opacity:1;
+  }
+  .hero:after{
+    background:linear-gradient(180deg,rgba(13,4,29,.9) 0%,rgba(13,4,29,.68) 36%,rgba(13,4,29,.12) 72%,rgba(13,4,29,.02) 100%);
+  }
+  .hero-copy{position:relative;z-index:2;padding:12px 0 0;max-width:100%}
+  .hero h1{font-size:clamp(44px,12vw,66px);letter-spacing:-.05em}
+  .hero h2{font-size:clamp(15px,4vw,21px);line-height:1.5}
+  .hero-copy p{font-size:22px;line-height:1.1}
+}
