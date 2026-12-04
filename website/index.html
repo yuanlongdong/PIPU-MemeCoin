@@ -3,102 +3,105 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#171329">
-  <meta name="description" content="PIPU — 404 Not Found. Fun Found. An original internet-native character project.">
-  <title>PIPU — 404 Not Found. Fun Found.</title>
+  <meta name="theme-color" content="#100722">
+  <meta name="description" content="PIPU — the 404 Planet's pixel penguin. 24,000,000 fixed supply. 0% token buy/sell tax.">
+  <title>PIPU — The 404 Planet's Pixel Penguin</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&family=Space+Grotesk:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <header class="nav">
-    <a class="wordmark" href="#">PIPU<span>®</span></a>
-    <nav aria-label="Main navigation">
-      <a href="#story">Story</a>
-      <a href="#token">Token</a>
-      <a href="#roadmap">Roadmap</a>
-      <a class="nav-cta" href="#community">Join the community</a>
+  <div class="stars" aria-hidden="true"></div>
+  <header class="site-header">
+    <a class="brand" href="#home" aria-label="PIPU home"><span class="brand-pixel">P</span><span>PIPU</span></a>
+    <nav class="main-nav" aria-label="Main navigation">
+      <a class="active" href="#home">Home</a><a href="#about">About</a><a href="#tokenomics">Tokenomics</a><a href="#roadmap">Roadmap</a><a href="#community">Community</a>
     </nav>
+    <a class="button button-outline header-cta" href="#community"><span>➤</span> Join Community</a>
+    <button class="menu-toggle" aria-label="Open menu" aria-expanded="false"><span></span><span></span><span></span></button>
   </header>
 
-  <main>
+  <main id="home">
     <section class="hero">
       <div class="hero-copy">
-        <p class="eyebrow">A LITTLE GLITCH. A LOT OF PERSONALITY.</p>
-        <h1>404 Not Found.<br><span>Fun Found.</span></h1>
-        <p class="lead">The internet is a strange place. PIPU decided to make it stranger.</p>
-        <div class="actions">
-          <a class="button primary" href="#story">Meet PIPU</a>
-          <a class="button secondary" href="#token">Explore the token</a>
+        <p class="kicker"><span class="status-dot"></span> TRANSMISSION FROM 404 PLANET</p>
+        <h1>PIPU</h1>
+        <h2>The Meme Coin<br>for a Better Web3</h2>
+        <p class="hero-tagline">Small Penguin. Big Dream.<br>To the Moon Together!</p>
+        <a class="button button-gold" href="#community">Join the Community <span>→</span></a>
+        <p class="hero-note">404 Not Found. Fun Found.</p>
+      </div>
+      <div class="hero-art" aria-label="PIPU pixel penguin on the moon">
+        <div class="planet-ring"></div><div class="moon"></div>
+        <div class="pixel-star star-one">✦</div><div class="pixel-star star-two">✧</div><div class="pixel-star star-three">✦</div>
+        <div class="rocket">🚀</div>
+        <div class="coin coin-one">P</div><div class="coin coin-two">P</div>
+        <div class="pixel-city"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+        <div class="moon-ground"></div>
+        <div class="penguin-wrap"><img class="mascot" src="assets/pipu-mascot.png" alt="PIPU, the purple pixel penguin holding a P coin"></div>
+        <div class="sign">PIPU<br><small>TO THE MOON!</small></div>
+      </div>
+    </section>
+
+    <section class="feature-strip" aria-label="Project principles">
+      <article><span class="feature-icon">🚀</span><strong>Fair Launch</strong><small>No Presale<br>No Insider</small></article>
+      <article><span class="feature-icon">🛡</span><strong>0% Tax</strong><small>Trade Freely</small></article>
+      <article><span class="feature-icon">💎</span><strong>Community Driven</strong><small>By the People,<br>For the People</small></article>
+      <article><span class="feature-icon">🌐</span><strong>On 404 Planet</strong><small>A Meme Revolution</small></article>
+      <article><span class="feature-icon">💗</span><strong>Long-Term Vision</strong><small>More Fun,<br>More Value</small></article>
+    </section>
+
+    <section class="info-section" id="about">
+      <div class="about-copy">
+        <p class="section-kicker">WELCOME TO THE 404 PLANET</p>
+        <h2><span class="pixel-crown">♛</span> About PIPU</h2>
+        <p>PIPU is an original internet-native character and experimental meme-token project. A small purple penguin with a big dream: bring people together through internet culture, creativity, and community.</p>
+        <p class="about-sub">No grand promises. Just memes, imagination, and a planet of our own.</p>
+        <ul class="check-list"><li>Community-first spirit</li><li>Fixed token supply</li><li>No token-level buy or sell tax</li></ul>
+      </div>
+      <div class="token-panel" id="tokenomics">
+        <p class="section-kicker">THE NUMBERS</p>
+        <h2>♛ Tokenomics</h2>
+        <p class="panel-subtitle">A clear, fixed allocation</p>
+        <div class="token-layout">
+          <div class="donut" role="img" aria-label="Token allocation: liquidity 45 percent, community 25 percent, ecosystem 15 percent, treasury 10 percent, marketing 5 percent"><div><strong>24M</strong><small>Total Supply</small></div></div>
+          <div class="allocation">
+            <div><i class="c1"></i><span>Liquidity</span><b>45%</b></div>
+            <div><i class="c2"></i><span>Community</span><b>25%</b></div>
+            <div><i class="c3"></i><span>Ecosystem</span><b>15%</b></div>
+            <div><i class="c4"></i><span>Treasury</span><b>10%</b></div>
+            <div><i class="c5"></i><span>Marketing</span><b>5%</b></div>
+          </div>
         </div>
-        <p class="status"><span></span> IN DEVELOPMENT · NOT YET DEPLOYED</p>
-      </div>
-      <div class="mascot-wrap" aria-label="PIPU mascot illustration">
-        <div class="orbit orbit-one"></div>
-        <div class="orbit orbit-two"></div>
-        <div class="mascot">
-          <div class="antenna"></div>
-          <div class="antenna-dot"></div>
-          <div class="eye eye-left"><i></i></div>
-          <div class="eye eye-right"><i></i></div>
-          <div class="cheek cheek-left"></div>
-          <div class="cheek cheek-right"></div>
-          <div class="mouth"></div>
-        </div>
-        <span class="float-tag tag-one">404?</span>
-        <span class="float-tag tag-two">PIPU!</span>
-        <span class="spark spark-one">✳</span>
-        <span class="spark spark-two">✦</span>
+        <div class="token-facts"><div><strong>24,000,000</strong><small>Fixed supply · PIPU</small></div><div><strong>0%</strong><small>Token buy / sell tax</small></div><div><strong>18</strong><small>Decimals</small></div></div>
+        <p class="network-note">BNB SMART CHAIN · TESTNET FIRST</p>
       </div>
     </section>
 
-    <section class="ticker" aria-label="Project slogan">
-      <span>NOT LOST</span><b>✳</b><span>JUST ELSEWHERE</span><b>✳</b><span>404 NOT FOUND</span><b>✳</b><span>FUN FOUND</span><b>✳</b>
-    </section>
-
-    <section class="section story" id="story">
-      <p class="eyebrow">01 / THE STORY</p>
-      <h2>Somewhere between<br>online and out of orbit.</h2>
-      <p class="section-copy">PIPU is a tiny visitor from the edge of the internet. No grand prophecy. No complicated origin story. Just curiosity, chaos, and a place for people who enjoy being a little different.</p>
-      <div class="story-note"><span>TRANSMISSION RECEIVED</span><strong>“I’m not missing. I’m exploring.”</strong></div>
-    </section>
-
-    <section class="section token" id="token">
-      <p class="eyebrow">02 / THE TOKEN</p>
-      <h2>Simple rules.<br>No hidden switches.</h2>
-      <div class="stats">
-        <article><span>TOTAL SUPPLY</span><strong>24,000,000</strong><small>PIPU · FIXED</small></article>
-        <article><span>BUY / SELL TAX</span><strong>0%</strong><small>NO TOKEN-LEVEL TAX</small></article>
-        <article><span>NETWORK</span><strong>BSC</strong><small>TESTNET FIRST</small></article>
+    <section class="roadmap-section" id="roadmap">
+      <div class="roadmap-heading"><div><p class="section-kicker">THE JOURNEY AHEAD</p><h2>⚑ Roadmap</h2><p>From meme to movement — one level at a time.</p></div><div class="pixel-flag">LEVEL<br><b>404</b></div></div>
+      <div class="roadmap-track">
+        <article class="phase phase-done"><span class="phase-icon">✓</span><small>PHASE 01</small><h3>Foundation</h3><p>Character, token design, website, and initial contract development.</p><em>Core setup built</em></article>
+        <article class="phase phase-current"><span class="phase-icon">◈</span><small>PHASE 02</small><h3>Test & Review</h3><p>Testnet deployment, functional verification, and independent security review.</p><em>In preparation</em></article>
+        <article class="phase"><span class="phase-icon">▤</span><small>PHASE 03</small><h3>Community</h3><p>Build community channels, publish transparent updates, and gather feedback.</p><em>Planned</em></article>
+        <article class="phase"><span class="phase-icon">🌐</span><small>PHASE 04</small><h3>Next Level</h3><p>Evaluate liquidity, launch readiness, and future ecosystem ideas.</p><em>Not yet scheduled</em></article>
       </div>
-      <p class="disclaimer">The token has not been deployed. Figures describe the proposed contract configuration, not live on-chain data. No market, liquidity, or trading activity is currently represented.</p>
-      <div class="allocation">
-        <h3>Proposed allocation</h3>
-        <div class="allocation-row"><span>Liquidity</span><div><i style="width:45%"></i></div><b>45%</b></div>
-        <div class="allocation-row"><span>Community</span><div><i style="width:25%"></i></div><b>25%</b></div>
-        <div class="allocation-row"><span>Ecosystem</span><div><i style="width:15%"></i></div><b>15%</b></div>
-        <div class="allocation-row"><span>Treasury</span><div><i style="width:10%"></i></div><b>10%</b></div>
-        <div class="allocation-row"><span>Marketing</span><div><i style="width:5%"></i></div><b>5%</b></div>
-      </div>
+      <p class="roadmap-disclaimer">Roadmap items are goals, not guarantees. Mainnet launch is not promised.</p>
     </section>
 
-    <section class="section roadmap" id="roadmap">
-      <p class="eyebrow">03 / THE ROADMAP</p>
-      <h2>One step at a time.</h2>
-      <div class="roadmap-list">
-        <article><span>01</span><div><h3>Build the identity</h3><p>Character, visual system, story, and community foundations.</p></div><em>FOUNDATION BUILT</em></article>
-        <article><span>02</span><div><h3>Build and test</h3><p>Contract implementation, automated tests, locked dependencies, and static analysis. Independent audit remains outstanding.</p></div><em>TESTS PASS · AUDIT PENDING</em></article>
-        <article><span>03</span><div><h3>Testnet release</h3><p>Public test deployment, verification, and transparent documentation.</p></div><em>PLANNED</em></article>
-        <article><span>04</span><div><h3>Evaluate the next orbit</h3><p>Mainnet is not guaranteed. Any launch requires completed reviews and a separate decision.</p></div><em>NOT PROMISED</em></article>
-      </div>
-    </section>
-
-    <section class="community" id="community">
-      <p class="eyebrow">THE SIGNAL IS OPEN</p>
-      <h2>Stay curious.<br>Stay a little weird.</h2>
-      <p>Community links will be published here after official channels are secured.</p>
-      <span class="coming-soon">COMMUNITY LINKS COMING SOON</span>
+    <section class="community-section" id="community">
+      <div><p class="section-kicker">YOUR PORTAL IS OPEN</p><h2>Be Part of PIPU</h2><p>Join the 404 Planet. More memes. More fun.</p></div>
+      <div class="community-actions"><span class="coming-soon">COMMUNITY LINKS COMING SOON</span><a class="button button-outline" href="#home">Back to top ↑</a></div>
+      <div class="community-mascot" aria-hidden="true">PIPU<br><span>404</span></div>
     </section>
   </main>
-
-  <footer><a class="wordmark" href="#">PIPU<span>®</span></a><p>404 Not Found. Fun Found.</p><small>Experimental project. Not financial advice. Tokens involve risk.</small></footer>
+  <footer class="site-footer"><a class="brand" href="#home"><span class="brand-pixel">P</span><span>PIPU</span></a><p>404 Not Found. Fun Found.</p><small>© 2026 PIPU. An experimental meme-token project.</small><small class="disclaimer">PIPU is experimental and may have no market value. Nothing on this website is financial advice. No token has been deployed and no live market or liquidity pool is represented.</small></footer>
+  <script>
+    const toggle=document.querySelector('.menu-toggle');
+    const nav=document.querySelector('.main-nav');
+    toggle.addEventListener('click',()=>{const open=toggle.getAttribute('aria-expanded')==='true';toggle.setAttribute('aria-expanded',String(!open));nav.classList.toggle('open',!open)});
+    nav.querySelectorAll('a').forEach(a=>a.addEventListener('click',()=>{nav.classList.remove('open');toggle.setAttribute('aria-expanded','false')}));
+  </script>
 </body>
 </html>
