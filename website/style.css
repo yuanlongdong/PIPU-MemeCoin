@@ -140,3 +140,13 @@
 .contract-facts b{font-size:12px;color:#fff;overflow-wrap:anywhere}
 .contract-note{margin:18px 0 0;color:#b99bd2;font-size:10px;line-height:1.6}
 @media(max-width:760px){.contract-section{grid-template-columns:1fr;margin:18px 12px;padding:26px 4%;gap:16px}.contract-heading{text-align:center}.contract-heading h2{font-size:18px}.contract-card{padding:16px}.contract-address{font-size:11px}.contract-actions>*{flex:1 1 145px}.contract-facts{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}}
+
+/* Live on-chain readout */
+.chain-live{margin-top:20px;padding:16px;border:1px solid #4b9d79;border-radius:12px;background:linear-gradient(135deg,#102c2b,#120a27)}
+.chain-live-head{display:flex;align-items:center;gap:9px;flex-wrap:wrap;color:#9df2c2;font-size:10px;letter-spacing:1px}
+.chain-live-head #chain-live-status{margin-left:auto;color:#c5b2d9;font-size:10px;letter-spacing:0}
+.chain-live-grid{display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:12px;margin-top:15px}
+.chain-live-grid>div{display:flex;flex-direction:column;gap:5px;min-width:0}
+.chain-live-grid small{font-size:9px;color:#b99bd2;letter-spacing:.7px}
+.chain-live-grid strong{font-size:clamp(13px,2vw,18px);color:#fff;overflow-wrap:anywhere}
+@media(max-width:520px){.chain-live-grid{grid-template-columns:1fr 1fr}.chain-live-grid>div:first-child{grid-column:1/-1}.chain-live-head #chain-live-status{width:100%;margin-left:18px}}
