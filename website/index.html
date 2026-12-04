@@ -161,7 +161,14 @@ copyContract?.addEventListener('click',async()=>{
       // Recover the five public recipient addresses from constructor mint Transfer events.
       const transferTopic="0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef";
       const zeroTopic="0x"+"0".repeat(64);
-      const logs=await rpc(endpoint,"eth_getLogs",[{fromBlock:"0x0",toBlock:"latest",address:contract,topics:[transferTopic,zeroTopic]}]);
+      let logs;
+      try{
+        logs=await rpc(endpoint,"eth_getLogs",[{fromBlock:"0x0",toBlock:"latest",address:contract,topics:[transferTopic,zeroTopic]}]);
+      }catch(logError){
+        document.getElementById("allocation-live-status").textContent="Mint-event lookup unavailable";
+        document.getElementById("allocation-live-rows").innerHTML='<tr><td colspan="4">The RPC endpoint did not provide historical logs. Live total supply is still available.</td></tr>';
+        return;
+      }
       const allocations=[
         {amount:10800000n,label:"Liquidity · 45%"},
         {amount:6000000n,label:"Community · 25%"},
