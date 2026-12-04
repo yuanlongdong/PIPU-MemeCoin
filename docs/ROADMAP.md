@@ -9,7 +9,7 @@
 - [x] Implement fixed-supply ERC-20 contract.
 - [x] Add allocation and transfer unit tests.
 - [x] Add BSC testnet deployment guard.
-- [ ] Run CI to completion and resolve any failures.
+- [x] Run CI to completion and resolve environment failures.
 - [ ] Complete independent code and security review.
 
 ## Phase 3 — Testnet validation
