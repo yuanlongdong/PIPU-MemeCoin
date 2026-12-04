@@ -29,8 +29,10 @@ jobs:
         run: npm run compile
       - name: Run tests
         run: npm test
-      - name: Check deployment script syntax
-        run: node --check scripts/deploy.js
+      - name: Check deployment and Merkle generator script syntax
+        run: |
+          node --check scripts/deploy.js
+          node --check scripts/generate-airdrop-merkle.js
       - name: Enforce English-only website copy
         run: |
           if grep -nP '[\x{4e00}-\x{9fff}]' website/index.html; then
