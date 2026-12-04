@@ -35,7 +35,8 @@ The contract distributes tokens to five constructor-supplied addresses. It does 
 Requires Node.js 22 or newer.
 
 ```bash
-npm install
+npm ci
+npm audit
 npm test
 npm run compile
 ```
