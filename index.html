@@ -9,13 +9,13 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&family=Space+Grotesk:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=20261205-7">
+<link rel="stylesheet" href="style.css?v=20261205-8">
 </head>
 <body>
 <div class="starfield" aria-hidden="true"></div>
 <header class="header">
 <a class="brand" href="#home"><img src="assets/pipu-mascot.webp" alt=""><span>PIPU</span></a>
-<nav><a class="active" href="#home">Home</a><a href="#about">About</a><a href="#tokenomics">Tokenomics</a><a href="#roadmap">Roadmap</a><a href="#community">Community</a></nav>
+<nav><a class="active" href="#home">Home</a><a href="#about">About</a><a href="#tokenomics">Tokenomics</a><a href="#contract">Contract</a><a href="#roadmap">Roadmap</a><a href="#community">Community</a></nav>
 <a class="join-top" href="#community"><span class="pixel-send"></span> Join Community</a>
 <button class="menu" aria-label="Open navigation" aria-expanded="false"><i></i><i></i><i></i></button>
 </header>
@@ -54,6 +54,32 @@
 </div>
 <div class="mascot-stage"><div class="halo"></div><img src="assets/pipu-mascot.webp" alt="PIPU mascot"><div class="signature"><span class="mini-crown"></span>PIPU</div></div>
 </section>
+<section class="contract-section" id="contract">
+  <div class="contract-heading">
+    <p class="contract-eyebrow">LIVE ON BNB SMART CHAIN TESTNET</p>
+    <h2>Meet the PIPU Contract</h2>
+    <p>Deployed, published and matched against its verified source code.</p>
+  </div>
+  <div class="contract-card">
+    <div class="contract-status"><span class="status-dot"></span> SOURCE VERIFIED · EXACT MATCH</div>
+    <div class="contract-address-label">PIPU TOKEN CONTRACT</div>
+    <code class="contract-address">0x9953A02560669C2f057F74D9885e14BD4cA46485</code>
+    <div class="contract-actions">
+      <button class="copy-contract" id="copy-contract" type="button">Copy Contract Address</button>
+      <a class="contract-link" href="https://repo.sourcify.dev/97/0x9953A02560669C2f057F74D9885e14BD4cA46485" target="_blank" rel="noopener noreferrer">View Verified Source ↗</a>
+      <a class="contract-link secondary" href="https://testnet.bsctrace.com/" target="_blank" rel="noopener noreferrer">Open BSCTrace Explorer ↗</a>
+    </div>
+    <div class="contract-facts">
+      <div><small>NETWORK</small><b>BNB Smart Chain Testnet</b></div>
+      <div><small>CHAIN ID</small><b>97</b></div>
+      <div><small>TOKEN</small><b>PIPU / PIPU</b></div>
+      <div><small>FIXED SUPPLY</small><b>24,000,000</b></div>
+      <div><small>DECIMALS</small><b>18</b></div>
+      <div><small>SOURCE MATCH</small><b>Creation + Runtime</b></div>
+    </div>
+    <p class="contract-note">Testnet token only. It has no guaranteed market value. This deployment does not represent a mainnet launch, live liquidity pool or exchange listing.</p>
+  </div>
+</section>
 <section class="roadmap" id="roadmap">
 <div class="roadmap-title"><h2><span class="flag"></span> Roadmap</h2><p>From Meme to Movement</p></div>
 <div class="roadmap-items">
@@ -70,10 +96,20 @@
 <a class="join-bottom" href="#home">Join Now <b>→</b></a>
 </section>
 </main>
-<footer><span>PIPU</span><small>© 2026 PIPU. All rights reserved.</small><p>PIPU is experimental and may have no market value. No token has been deployed. No live liquidity pool or trading volume is represented.</p></footer>
+<footer><span>PIPU</span><small>© 2026 PIPU. All rights reserved.</small><p>PIPU is experimental and may have no market value. The token is deployed on BNB Smart Chain Testnet only. No mainnet launch, live liquidity pool or trading volume is represented.</p></footer>
 <script>
 const menu=document.querySelector('.menu'),nav=document.querySelector('.header nav');
 menu.addEventListener('click',()=>{const open=menu.getAttribute('aria-expanded')==='true';menu.setAttribute('aria-expanded',String(!open));nav.classList.toggle('open',!open)});
 nav.querySelectorAll('a').forEach(a=>a.addEventListener('click',()=>{nav.classList.remove('open');menu.setAttribute('aria-expanded','false')}));
+const copyContract=document.querySelector('#copy-contract');
+copyContract?.addEventListener('click',async()=>{
+  const value='0x9953A02560669C2f057F74D9885e14BD4cA46485';
+  try{
+    await navigator.clipboard.writeText(value);
+    copyContract.textContent='Copied!';
+  }catch{
+    copyContract.textContent=value;
+  }
+});
 </script>
 </body></html>
