@@ -33,4 +33,10 @@ The five recipient addresses are supplied at deployment and receive their alloca
 
 ## No market claims
 
-No token has been deployed. No live market price, liquidity, trading volume, holder count, exchange listing, or partnership is claimed by this document.
+The PIPU token has been deployed on BNB Smart Chain Testnet (chain ID 97) at:
+
+`0x9953A02560669C2f057F74D9885e14BD4cA46485`
+
+Sourcify reports `exact_match` for both creation and runtime bytecode. See the [verified contract source](https://repo.sourcify.dev/97/0x9953A02560669C2f057F74D9885e14BD4cA46485).
+
+This is a testnet deployment only. No mainnet launch, live market price, liquidity pool, trading volume, holder count, exchange listing, or partnership is claimed.
