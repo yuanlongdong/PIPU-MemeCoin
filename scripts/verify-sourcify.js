@@ -20,16 +20,20 @@ async function main() {
   const files = await findJsonFiles(buildInfoRoot);
   let selected;
   let contractIdentifier;
+  const diagnostics = [];
 
   for (const file of files) {
     if (file.endsWith(".output.json")) continue;
     const info = JSON.parse(await readFile(file, "utf8"));
     const sources = info.input?.sources ?? {};
-    const sourceName = Object.entries(sources).find(([name, source]) =>
-      name.endsWith("PIPU.sol") &&
-      typeof source.content === "string" &&
-      /\\bcontract\\s+PIPU\\b/.test(source.content)
-    )?.[0];
+    const sourceName = Object.keys(sources).find((name) => name.toLowerCase().includes("pipu")) ??
+      Object.keys(info.userSourceNameMap ?? {}).find((name) => name.toLowerCase().includes("pipu"));
+    diagnostics.push({
+      inputSourceNames: Object.keys(sources),
+      sourceKeys: sourceName ? Object.keys(sources[sourceName] ?? {}) : [],
+      userSourceNameMap: info.userSourceNameMap,
+      sourceName
+    });
 
     if (sourceName && info.solcLongVersion) {
       selected = info;
@@ -39,7 +43,7 @@ async function main() {
   }
 
   if (!selected?.input || !selected.solcLongVersion || !contractIdentifier) {
-    throw new Error(`Could not locate PIPU compiler input in ${buildInfoRoot}. Files: ${files.join(", ") || "(none)"}`);
+    throw new Error(`Could not locate PIPU compiler input in ${buildInfoRoot}. Diagnostics: ${JSON.stringify(diagnostics)}`);
   }
 
   const payload = {
