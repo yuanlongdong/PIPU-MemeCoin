@@ -29,7 +29,7 @@ The contract mints the entire supply once during construction. There is no owner
 
 ## Important custody note
 
-The five recipient addresses are supplied at deployment and receive their allocations immediately. The token contract does not enforce vesting, multisig control, liquidity provisioning, or LP-token locking. Before any public launch, the project must publish the recipient addresses, custody arrangements, lock contracts and unlock schedules where applicable. Do not describe an allocation as locked unless the lock is independently verifiable on-chain.
+The five recipient addresses are supplied at deployment and receive their allocations immediately. The token contract does not enforce vesting, multisig control, liquidity provisioning, or LP-token locking. A separate airdrop vesting implementation and its current non-deployed status are documented in [Airdrop Vesting](AIRDROP_VESTING.md). Before any public launch, the project must publish the recipient addresses, custody arrangements, lock contracts and unlock schedules where applicable. Do not describe an allocation as locked unless the lock is independently verifiable on-chain.
 
 ## No market claims
 
