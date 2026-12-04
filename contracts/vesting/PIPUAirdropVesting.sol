@@ -10,8 +10,9 @@ import {ReentrancyGuard} from "@openzeppelin/contracts/utils/ReentrancyGuard.sol
  * @title PIPUAirdropVesting
  * @notice Immutable Merkle airdrop with a per-beneficiary 60-day cliff and
  *         360-day linear vesting period after that cliff.
- * @dev The contract has no owner, admin withdrawal, emergency unlock, or
- *      beneficiary reassignment. Fund it with the full allocation before claims.
+ * @dev Claims are open for 30 days after deployment. After the deadline,
+ *      anyone may trigger recovery of unclaimed allocations to the immutable
+ *      recovery wallet. Claimed allocations remain reserved for beneficiaries.
  *
  * Merkle leaf:
  * keccak256(abi.encode(block.chainid, address(token), campaignId, account, amount))
@@ -23,11 +24,14 @@ contract PIPUAirdropVesting is ReentrancyGuard {
     uint256 public constant VESTING_DURATION = 360 days;
     uint256 public constant TOTAL_VESTING_DURATION =
         CLIFF_DURATION + VESTING_DURATION;
+    uint256 public constant CLAIM_DURATION = 30 days;
 
     IERC20 public immutable token;
     bytes32 public immutable merkleRoot;
     bytes32 public immutable campaignId;
     uint256 public immutable totalAllocation;
+    address public immutable recoveryWallet;
+    uint256 public immutable claimDeadline;
 
     mapping(address => uint256) public claimedAmount;
     mapping(address => uint64) public claimTime;
@@ -40,21 +44,27 @@ contract PIPUAirdropVesting is ReentrancyGuard {
     error ZeroValue();
     error InvalidProof();
     error AlreadyClaimed();
-    error OnlyBeneficiary();
+    error ClaimPeriodEnded();
+    error ClaimPeriodActive();
+    error NothingToRecover();
     error CampaignCapExceeded();
     error CampaignNotFullyFunded();
     error NothingToRelease();
 
     event AirdropClaimed(address indexed beneficiary, uint256 amount, uint64 claimTime);
     event TokensReleased(address indexed beneficiary, uint256 amount);
+    event UnclaimedTokensRecovered(address indexed recoveryWallet, uint256 amount);
 
     constructor(
         IERC20 token_,
         bytes32 merkleRoot_,
         bytes32 campaignId_,
-        uint256 totalAllocation_
+        uint256 totalAllocation_,
+        address recoveryWallet_
     ) {
-        if (address(token_) == address(0)) revert ZeroAddress();
+        if (address(token_) == address(0) || recoveryWallet_ == address(0)) {
+            revert ZeroAddress();
+        }
         if (merkleRoot_ == bytes32(0) || campaignId_ == bytes32(0) || totalAllocation_ == 0) {
             revert ZeroValue();
         }
@@ -63,6 +73,8 @@ contract PIPUAirdropVesting is ReentrancyGuard {
         merkleRoot = merkleRoot_;
         campaignId = campaignId_;
         totalAllocation = totalAllocation_;
+        recoveryWallet = recoveryWallet_;
+        claimDeadline = block.timestamp + CLAIM_DURATION;
     }
 
     /**
@@ -71,6 +83,7 @@ contract PIPUAirdropVesting is ReentrancyGuard {
      *      The full campaign allocation must already be funded.
      */
     function claim(uint256 amount, bytes32[] calldata proof) external {
+        if (block.timestamp > claimDeadline) revert ClaimPeriodEnded();
         if (amount == 0) revert ZeroValue();
         if (claimedAmount[msg.sender] != 0) revert AlreadyClaimed();
         if (totalClaimedAmount + amount > totalAllocation) revert CampaignCapExceeded();
@@ -88,6 +101,21 @@ contract PIPUAirdropVesting is ReentrancyGuard {
         totalClaimedAmount += amount;
 
         emit AirdropClaimed(msg.sender, amount, uint64(block.timestamp));
+    }
+
+    /**
+     * @notice Recover the campaign allocation that no beneficiary claimed.
+     * @dev Callable by anyone strictly after the 30-day claim deadline. The
+     *      destination is fixed at deployment. Claimed allocations are excluded.
+     */
+    function recoverUnclaimed() external nonReentrant {
+        if (block.timestamp <= claimDeadline) revert ClaimPeriodActive();
+
+        uint256 amount = totalAllocation - totalClaimedAmount;
+        if (amount == 0) revert NothingToRecover();
+
+        token.safeTransfer(recoveryWallet, amount);
+        emit UnclaimedTokensRecovered(recoveryWallet, amount);
     }
 
     /**
