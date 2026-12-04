@@ -1,0 +1,64 @@
+name: Deploy PIPU to BSC Testnet
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirmation:
+        description: Type DEPLOY TO BSC TESTNET to authorize a testnet deployment
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pipu-bsc-testnet-deployment
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require explicit testnet confirmation
+        env:
+          CONFIRMATION: ${{ inputs.confirmation }}
+        run: |
+          if [ "$CONFIRMATION" != "DEPLOY TO BSC TESTNET" ]; then
+            echo "Confirmation did not match. No deployment was performed."
+            exit 1
+          fi
+
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install locked dependencies
+        run: npm ci --include=optional --no-audit --no-fund
+
+      - name: Audit dependencies
+        run: npm audit --audit-level=low
+
+      - name: Compile contracts
+        run: npm run compile
+
+      - name: Run contract tests
+        run: npm test
+
+      - name: Check deployment script
+        run: node --check scripts/deploy.js
+
+      - name: Deploy to BNB Smart Chain testnet
+        env:
+          DEPLOYER_PRIVATE_KEY: ${{ secrets.PIPU_TESTNET_PRIVATE_KEY }}
+          BSC_TESTNET_RPC_URL: ${{ secrets.BSC_TESTNET_RPC_URL }}
+          LIQUIDITY_RECIPIENT: ${{ secrets.PIPU_LIQUIDITY_RECIPIENT }}
+          COMMUNITY_RECIPIENT: ${{ secrets.PIPU_COMMUNITY_RECIPIENT }}
+          ECOSYSTEM_RECIPIENT: ${{ secrets.PIPU_ECOSYSTEM_RECIPIENT }}
+          TREASURY_RECIPIENT: ${{ secrets.PIPU_TREASURY_RECIPIENT }}
+          MARKETING_RECIPIENT: ${{ secrets.PIPU_MARKETING_RECIPIENT }}
+        run: npm run deploy:testnet

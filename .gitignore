@@ -7,3 +7,6 @@ cache/
 coverage/
 typechain-types/
 .DS_Store
+
+# Locally generated encrypted testnet wallet backup
+pipu-testnet-wallets.encrypted.json
