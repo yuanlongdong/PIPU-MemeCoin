@@ -14,8 +14,10 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Install dependencies
-        run: npm install --include=optional --no-audit --no-fund
+      - name: Install dependencies from lockfile
+        run: npm ci --include=optional --no-audit --no-fund
+      - name: Audit dependency tree
+        run: npm audit --audit-level=low
       - name: Verify Hardhat native runtime
         run: node -e "require('@nomicfoundation/edr'); console.log('EDR native runtime loaded')"
       - name: Compile contracts
