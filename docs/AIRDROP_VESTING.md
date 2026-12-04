@@ -62,6 +62,21 @@ The Hardhat tests cover:
 - Invalid proofs and duplicate-claim rejection.
 - Rejection until the full campaign allocation is funded.
 
+Generate the Merkle root and per-beneficiary proofs with `scripts/generate-airdrop-merkle.js`. Supply these environment variables:
+
+- `AIRDROP_INPUT`: path to a JSON array such as `[{"address":"0x...","amount":"10000"}]` (amounts are whole PIPU units, up to 18 decimals).
+- `AIRDROP_CHAIN_ID`: `97` for BSC Testnet or `56` for BSC Mainnet.
+- `AIRDROP_TOKEN_ADDRESS`: the token address on that chain.
+- `AIRDROP_CAMPAIGN_ID`: a unique non-zero `bytes32` campaign identifier.
+
+Example invocation:
+
+```bash
+AIRDROP_INPUT=./airdrop-recipients.json AIRDROP_CHAIN_ID=97 AIRDROP_TOKEN_ADDRESS=0xYourTestnetToken AIRDROP_CAMPAIGN_ID=0xYourUniqueBytes32 npx hardhat run scripts/generate-airdrop-merkle.js
+```
+
+The output includes the root, total allocation, and each recipient's proof. Verify the generated output and total before deploying or funding anything.
+
 Run:
 
 ```bash
