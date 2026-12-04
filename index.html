@@ -85,6 +85,11 @@
         <div><small>LAST UPDATED</small><strong id="live-updated">—</strong><small>Browser RPC read</small></div>
       </div>
     </div>
+    <div class="allocation-live">
+      <div class="allocation-live-title"><b>INITIAL ALLOCATIONS · ON-CHAIN</b><span id="allocation-live-status">Reading mint events…</span></div>
+      <p>Recipient addresses are read from the token's public creation transfer events. Balances are queried live from BNB Smart Chain Testnet.</p>
+      <div class="allocation-table-wrap"><table class="allocation-table"><thead><tr><th>ALLOCATION</th><th>RECIPIENT</th><th>LIVE BALANCE</th><th>CHECK</th></tr></thead><tbody id="allocation-live-rows"><tr><td colspan="4">Loading on-chain allocation records…</td></tr></tbody></table></div>
+    </div>
     <p class="contract-note">Testnet token only. It has no guaranteed market value. This deployment does not represent a mainnet launch, live liquidity pool or exchange listing.</p>
   </div>
 </section>
@@ -153,6 +158,39 @@ copyContract?.addEventListener('click',async()=>{
       updatedEl.textContent=new Date().toLocaleTimeString();
       status.textContent="Live RPC read successful";
       dot.style.background="#55e69b";
+      // Recover the five public recipient addresses from constructor mint Transfer events.
+      const transferTopic="0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef";
+      const zeroTopic="0x"+"0".repeat(64);
+      const logs=await rpc(endpoint,"eth_getLogs",[{fromBlock:"0x0",toBlock:"latest",address:contract,topics:[transferTopic,zeroTopic]}]);
+      const allocations=[
+        {amount:10800000n,label:"Liquidity · 45%"},
+        {amount:6000000n,label:"Community · 25%"},
+        {amount:3600000n,label:"Ecosystem · 15%"},
+        {amount:2400000n,label:"Treasury · 10%"},
+        {amount:1200000n,label:"Marketing · 5%"}
+      ];
+      const decoded=logs.map(log=>{
+        const recipient="0x"+log.topics[2].slice(-40);
+        return {recipient,amount:BigInt(log.data)};
+      }).filter(x=>x.amount>0n);
+      if(decoded.length!==5) throw new Error("Expected five initial mint transfers; found "+decoded.length);
+      decoded.sort((a,b)=>a.amount>b.amount?-1:a.amount<b.amount?1:0);
+      const rows=document.getElementById("allocation-live-rows");
+      rows.replaceChildren();
+      for(let i=0;i<decoded.length;i++){
+        const item=decoded[i],expected=allocations[i];
+        const balanceRaw=await rpc(endpoint,"eth_call",[{to:contract,data:"0x70a08231"+item.recipient.slice(2).toLowerCase().padStart(64,"0")},"latest"]);
+        const balance=BigInt(balanceRaw);
+        const format=n=>(n/1000000000000000000n).toLocaleString("en-US")+(n%1000000000000000000n===0n?"":"."+(n%1000000000000000000n).toString().padStart(18,"0").replace(/0+$/,""));
+        const tr=document.createElement("tr");
+        const label=document.createElement("td");label.textContent=expected.label;
+        const addressCell=document.createElement("td");
+        const link=document.createElement("a");link.href="https://testnet.bsctrace.com/address/"+item.recipient;link.target="_blank";link.rel="noopener noreferrer";link.textContent=item.recipient.slice(0,8)+"…"+item.recipient.slice(-6);link.title=item.recipient;addressCell.append(link);
+        const balanceCell=document.createElement("td");balanceCell.textContent=format(balance)+" PIPU";
+        const check=document.createElement("td");const ok=item.amount===expected.amount;check.textContent=ok?"Mint verified":"Review";check.className=ok?"allocation-ok":"allocation-warn";
+        tr.append(label,addressCell,balanceCell,check);rows.append(tr);
+      }
+      document.getElementById("allocation-live-status").textContent="5 mint records found · balances live";
       return;
     }catch(error){
       status.textContent="Trying backup RPC…";
