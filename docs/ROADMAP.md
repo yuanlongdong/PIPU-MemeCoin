@@ -10,6 +10,8 @@
 - [x] Add allocation and transfer unit tests.
 - [x] Add BSC testnet deployment guard.
 - [x] Run CI to completion and resolve environment failures.
+- [x] Add automated Slither static analysis (no high-severity findings in the recorded run).
+- [ ] Pin dependencies and triage npm audit advisories.
 - [ ] Complete independent code and security review.
 
 ## Phase 3 — Testnet validation
