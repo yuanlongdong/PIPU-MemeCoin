@@ -1,8 +1,10 @@
-const { expect } = require("chai");
-const { ethers } = require("hardhat");
+import { expect } from "chai";
+import { network } from "hardhat";
+import { describe, it } from "mocha";
 
 describe("PIPU", function () {
   async function deploy() {
+    const { ethers } = await network.create();
     const [, liquidity, community, ecosystem, treasury, marketing, user] =
       await ethers.getSigners();
     const Token = await ethers.getContractFactory("PIPU");
@@ -11,11 +13,11 @@ describe("PIPU", function () {
       treasury.address, marketing.address
     );
     await token.waitForDeployment();
-    return { token, liquidity, community, ecosystem, treasury, marketing, user };
+    return { ethers, token, liquidity, community, ecosystem, treasury, marketing, user };
   }
 
   it("sets metadata and fixed total supply", async function () {
-    const { token } = await deploy();
+    const { ethers, token } = await deploy();
     expect(await token.name()).to.equal("PIPU");
     expect(await token.symbol()).to.equal("PIPU");
     expect(await token.decimals()).to.equal(18);
@@ -23,7 +25,7 @@ describe("PIPU", function () {
   });
 
   it("distributes the exact five allocations", async function () {
-    const { token, liquidity, community, ecosystem, treasury, marketing } = await deploy();
+    const { ethers, token, liquidity, community, ecosystem, treasury, marketing } = await deploy();
     const expected = ["10800000", "6000000", "3600000", "2400000", "1200000"];
     const wallets = [liquidity, community, ecosystem, treasury, marketing];
     for (let i = 0; i < wallets.length; i++) {
@@ -32,7 +34,7 @@ describe("PIPU", function () {
   });
 
   it("transfers the exact amount with no token-level tax", async function () {
-    const { token, community, user } = await deploy();
+    const { ethers, token, community, user } = await deploy();
     const amount = ethers.parseEther("100");
     await token.connect(community).transfer(user.address, amount);
     expect(await token.balanceOf(user.address)).to.equal(amount);
@@ -41,6 +43,7 @@ describe("PIPU", function () {
   });
 
   it("rejects a zero recipient", async function () {
+    const { ethers } = await network.create();
     const [a, b, c, d] = await ethers.getSigners();
     const Token = await ethers.getContractFactory("PIPU");
     await expect(Token.deploy(a.address, b.address, c.address, d.address, ethers.ZeroAddress))
@@ -48,6 +51,7 @@ describe("PIPU", function () {
   });
 
   it("rejects duplicate recipients", async function () {
+    const { ethers } = await network.create();
     const [a, b, c, d] = await ethers.getSigners();
     const Token = await ethers.getContractFactory("PIPU");
     await expect(Token.deploy(a.address, b.address, c.address, d.address, a.address))
