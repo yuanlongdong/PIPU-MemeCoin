@@ -63,7 +63,7 @@
 .feature-bar{margin-top:-1px;backdrop-filter:blur(14px);background:rgba(20,7,43,.92)}
 .token-section{
   background:linear-gradient(90deg,rgba(15,5,34,.96) 0%,rgba(25,8,54,.82) 58%,rgba(25,8,54,.42) 100%),
-    url("assets/pipu-hero.webp") center 70%/cover no-repeat;
+    url("assets/pipu-hero.webp") center 84%/cover no-repeat;
   border-bottom:2px solid #7e2bc4;
 }
 .mascot-stage .halo{display:none}
@@ -82,4 +82,41 @@
  .hero-copy{padding:12px 0 0;max-width:100%}
  .hero h1{font-size:clamp(44px,12vw,66px)}
  .token-section{background-position:62% center}
+}
+
+
+/* Artwork-led sections: reuse the generated scene image; no CSS-drawn scenery. */
+.starfield{display:none}
+.hero-art{object-position:center 44%}
+.token-section{
+  background-image:
+    linear-gradient(90deg,rgba(15,5,34,.98) 0%,rgba(25,8,54,.84) 48%,rgba(25,8,54,.18) 100%),
+    url("assets/pipu-hero.webp");
+  background-position:center, right 82%;
+  background-size:cover,cover;
+}
+.mascot-stage{
+  min-height:270px;
+  background:transparent;
+}
+.mascot-stage .signature{right:4%;top:8px}
+.roadmap{
+  background:
+    linear-gradient(90deg,rgba(19,6,39,.96),rgba(19,6,39,.84)),
+    url("assets/pipu-hero.webp") center 90%/cover no-repeat;
+}
+.community{
+  background:
+    linear-gradient(100deg,rgba(22,7,46,.96),rgba(22,7,46,.88)),
+    url("assets/pipu-hero.webp") center 70%/cover no-repeat;
+}
+@media(max-width:640px){
+  .hero-art{object-position:58% 42%}
+  .token-section{
+    background-position:center,right 80%;
+    background-size:cover,auto 100%;
+    background-repeat:no-repeat;
+  }
+  .mascot-stage{min-height:190px}
+  .roadmap,.community{background-position:center,center 85%}
 }
