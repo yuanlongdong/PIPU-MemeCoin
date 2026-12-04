@@ -23,7 +23,7 @@ jobs:
         with:
           node-version: 22
       - name: Generate lockfile and apply compatible security fixes
-        run: npm audit fix --package-lock-only --ignore-scripts --no-fund
+        run: npm audit fix --package-lock-only --ignore-scripts --no-fund || echo 'Some advisories may require manual or major-version remediation; continue to produce the lockfile and report.'
       - name: Install exactly from generated lockfile
         run: npm ci --include=optional --no-audit --no-fund
       - name: Verify Hardhat native runtime
