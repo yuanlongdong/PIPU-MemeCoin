@@ -2,7 +2,20 @@ import "dotenv/config";
 import { defineConfig } from "hardhat/config";
 import hardhatToolboxMochaEthers from "@nomicfoundation/hardhat-toolbox-mocha-ethers";
 
-const deployerKey = process.env.DEPLOYER_PRIVATE_KEY;
+// GitHub Secrets may contain a raw 64-character key without the 0x prefix.
+// Normalize harmless formatting differences without logging or exposing the key.
+const rawDeployerKey = process.env.DEPLOYER_PRIVATE_KEY?.trim();
+const unquotedDeployerKey =
+  rawDeployerKey?.length >= 2 &&
+  ((rawDeployerKey.startsWith('"') && rawDeployerKey.endsWith('"')) ||
+    (rawDeployerKey.startsWith("'") && rawDeployerKey.endsWith("'")))
+    ? rawDeployerKey.slice(1, -1).trim()
+    : rawDeployerKey;
+const deployerKey = unquotedDeployerKey
+  ? /^[0-9a-fA-F]{64}$/.test(unquotedDeployerKey)
+    ? `0x${unquotedDeployerKey}`
+    : unquotedDeployerKey.replace(/^0X/, "0x")
+  : undefined;
 
 export default defineConfig({
   plugins: [hardhatToolboxMochaEthers],
