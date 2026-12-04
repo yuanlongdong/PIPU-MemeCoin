@@ -194,7 +194,7 @@ copyContract?.addEventListener('click',async()=>{
         const addressCell=document.createElement("td");
         const link=document.createElement("a");link.href="https://testnet.bsctrace.com/address/"+item.recipient;link.target="_blank";link.rel="noopener noreferrer";link.textContent=item.recipient.slice(0,8)+"…"+item.recipient.slice(-6);link.title=item.recipient;addressCell.append(link);
         const balanceCell=document.createElement("td");balanceCell.textContent=format(balance)+" PIPU";
-        const check=document.createElement("td");const ok=item.amount===expected.amount;check.textContent=ok?"Mint verified":"Review";check.className=ok?"allocation-ok":"allocation-warn";
+        const check=document.createElement("td");const ok=item.amount===expected.amount&&balance===expected.amount;check.textContent=ok?"Balance matches":"Balance changed";check.className=ok?"allocation-ok":"allocation-warn";
         tr.append(label,addressCell,balanceCell,check);rows.append(tr);
       }
       document.getElementById("allocation-live-status").textContent="5 mint records found · balances live";
