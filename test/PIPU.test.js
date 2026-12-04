@@ -36,6 +36,8 @@ describe("PIPU", function () {
     const amount = ethers.parseEther("100");
     await token.connect(community).transfer(user.address, amount);
     expect(await token.balanceOf(user.address)).to.equal(amount);
+    expect(await token.balanceOf(community.address)).to.equal(ethers.parseEther("5999900"));
+    expect(await token.totalSupply()).to.equal(ethers.parseEther("24000000"));
   });
 
   it("rejects a zero recipient", async function () {
