@@ -63,6 +63,7 @@ The English-only static website is in `website/`. To publish it, enable GitHub P
 ## Project documents
 
 - [Tokenomics](docs/TOKENOMICS.md)
+- [Airdrop vesting specification](docs/AIRDROP_VESTING.md)
 - [Security scope and launch checklist](docs/SECURITY.md)
 - [Roadmap](docs/ROADMAP.md)
 - [Testnet deployment guide](docs/DEPLOYMENT.md)
