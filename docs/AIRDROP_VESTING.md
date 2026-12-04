@@ -15,12 +15,12 @@ Each beneficiary has an independent schedule that starts when that beneficiary s
 - No initial unlock and no administrator early-unlock function.
 - A beneficiary can release any amount already vested at any time.
 
-For a beneficiary allocation (A), claim timestamp (T), and current timestamp (t):
+For allocation `A`, claim timestamp `T`, and current timestamp `t`:
 
-- If (t \le T + 60\ days), vested amount is 0.
-- Otherwise, let (e = t - (T + 60\ days)).
-- If (e \ge 360\ days), vested amount is (A).
-- Otherwise, vested amount is (\lfloor A \times e / 360\ days \rfloor).
+- If `t <= T + 60 days`, vested amount is `0`.
+- Otherwise, `elapsedAfterCliff = t - (T + 60 days)`.
+- If `elapsedAfterCliff >= 360 days`, vested amount is `A`.
+- Otherwise, vested amount is `floor(A * elapsedAfterCliff / 360 days)`.
 
 Solidity integer division rounds down. Any final rounding remainder becomes releasable when the full 360-day vesting period has elapsed.
 
