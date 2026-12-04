@@ -2,7 +2,7 @@ import { readdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
 
 const address = "0x9953A02560669C2f057F74D9885e14BD4cA46485";
-const chainId = "97"; // BNB Smart Chain Testnet
+const chainId = "97";
 const buildInfoRoot = "artifacts/build-info";
 
 async function findJsonFiles(directory) {
@@ -19,22 +19,30 @@ async function findJsonFiles(directory) {
 async function main() {
   const files = await findJsonFiles(buildInfoRoot);
   let selected;
+  let contractIdentifier;
+
   for (const file of files) {
     const info = JSON.parse(await readFile(file, "utf8"));
-    if (info.output?.contracts?.["contracts/PIPU.sol"]?.PIPU) {
-      selected = info;
-      break;
+    const sourceEntries = Object.entries(info.output?.contracts ?? {});
+    for (const [sourceName, contracts] of sourceEntries) {
+      if (contracts?.PIPU) {
+        selected = info;
+        contractIdentifier = `${sourceName}:PIPU`;
+        break;
+      }
     }
+    if (selected) break;
   }
 
-  if (!selected?.input || !selected.solcLongVersion) {
-    throw new Error("Could not locate Hardhat build info for contracts/PIPU.sol:PIPU");
+  if (!selected?.input || !selected.solcLongVersion || !contractIdentifier) {
+    const available = files.length ? files.join(", ") : "(no JSON files found)";
+    throw new Error(`Could not locate PIPU build info. Searched ${buildInfoRoot}; files: ${available}`);
   }
 
   const payload = {
     stdJsonInput: selected.input,
     compilerVersion: selected.solcLongVersion,
-    contractIdentifier: "contracts/PIPU.sol:PIPU"
+    contractIdentifier
   };
 
   const endpoint = `https://sourcify.dev/server/v2/verify/${chainId}/${address}`;
@@ -50,9 +58,10 @@ async function main() {
 
   if (response.status === 409) {
     console.log("Sourcify reports this contract is already submitted/verified.");
-  } else if (!response.ok) {
-    throw new Error(`Sourcify submission failed (HTTP ${response.status}): ${JSON.stringify(result)}`);
   } else {
+    if (!response.ok) {
+      throw new Error(`Sourcify submission failed (HTTP ${response.status}): ${JSON.stringify(result)}`);
+    }
     const verificationId = result.verificationId;
     if (!verificationId) {
       throw new Error(`Sourcify did not return a verification job ID: ${JSON.stringify(result)}`);
@@ -69,6 +78,9 @@ async function main() {
       const status = await statusResponse.json().catch(() => ({}));
       console.log("Verification status:", JSON.stringify(status));
       if (status.isJobCompleted === true) {
+        if (status.result?.error || status.result?.status === "error") {
+          throw new Error(`Sourcify verification failed: ${JSON.stringify(status.result)}`);
+        }
         completed = true;
         break;
       }
