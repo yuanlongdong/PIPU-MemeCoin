@@ -71,7 +71,8 @@ async function setNextTimestamp(ethers, timestamp) {
 
 describe("PIPUAirdropVesting", function () {
   it("uses a 60-day cliff followed by 360-day linear vesting", async function () {
-    const { ethers, vesting, alice, aliceAmount, aliceProof } = await deployFixture();
+    const { ethers, token, vesting, alice, aliceAmount, aliceProof } = await deployFixture();
+    const initialBalance = await token.balanceOf(alice.address);
 
     await vesting.connect(alice).claim(aliceAmount, aliceProof);
     const start = await vesting.claimTime(alice.address);
@@ -86,8 +87,8 @@ describe("PIPUAirdropVesting", function () {
 
     await vesting.connect(alice).release();
     expect(await vesting.releasedAmount(alice.address)).to.be.greaterThan(0n);
-    expect(await tokenBalance(ethers, await vesting.token(), alice.address)).to.equal(
-      await vesting.releasedAmount(alice.address)
+    expect(await token.balanceOf(alice.address)).to.equal(
+      initialBalance + await vesting.releasedAmount(alice.address)
     );
   });
 
