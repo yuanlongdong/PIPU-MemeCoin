@@ -33,6 +33,17 @@ async function main() {
     throw new Error("Post-deployment supply verification failed");
   }
 
+  const expectedAllocations = [
+    "10800000", "6000000", "3600000", "2400000", "1200000"
+  ];
+  for (let i = 0; i < recipients.length; i++) {
+    const actual = await token.balanceOf(recipients[i]);
+    const expected = ethers.parseEther(expectedAllocations[i]);
+    if (actual !== expected) {
+      throw new Error(`Allocation verification failed for recipient ${i + 1}`);
+    }
+  }
+
   console.log("PIPU deployed to:", address);
   console.log("Chain ID:", network.chainId.toString());
   console.log("Total supply:", ethers.formatEther(supply));
