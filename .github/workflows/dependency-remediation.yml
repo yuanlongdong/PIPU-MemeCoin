@@ -28,6 +28,8 @@ jobs:
         run: npm audit fix --package-lock-only --ignore-scripts --no-fund || echo 'Some advisories may require manual or major-version remediation; continue to produce the lockfile and report.'
       - name: Install exactly from generated lockfile
         run: npm ci --include=optional --no-audit --no-fund
+      - name: Enforce clean dependency audit
+        run: npm audit --audit-level=low
       - name: Verify Hardhat native runtime
         run: node -e "require('@nomicfoundation/edr'); console.log('EDR native runtime loaded')"
       - name: Compile contracts
