@@ -60,6 +60,30 @@ jobs:
       - name: Check deployment script
         run: node --check scripts/deploy.js
 
+      - name: Validate deployer key format without exposing it
+        env:
+          DEPLOYER_PRIVATE_KEY: ${{ secrets.PIPU_TESTNET_PRIVATE_KEY }}
+        run: |
+          node --input-type=module <<'NODE'
+          let key = process.env.DEPLOYER_PRIVATE_KEY?.trim() ?? "";
+          if (
+            key.length >= 2 &&
+            ((key.startsWith('"') && key.endsWith('"')) ||
+             (key.startsWith("'") && key.endsWith("'")))
+          ) {
+            key = key.slice(1, -1).trim();
+          }
+          if (/^[0-9a-fA-F]{64}$/.test(key)) key = `0x${key}`;
+          else key = key.replace(/^0X/, "0x");
+
+          if (!/^0x[0-9a-fA-F]{64}$/.test(key)) {
+            console.error("PIPU_TESTNET_PRIVATE_KEY is missing or has an invalid format.");
+            console.error("Expected exactly 0x followed by 64 hexadecimal characters (or 64 characters without the prefix).");
+            process.exit(1);
+          }
+          console.log("Deployer private-key format is valid. Secret value was not printed.");
+          NODE
+
       - name: Deploy to BNB Smart Chain testnet
         env:
           DEPLOYER_PRIVATE_KEY: ${{ secrets.PIPU_TESTNET_PRIVATE_KEY }}
