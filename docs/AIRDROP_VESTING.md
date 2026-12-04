@@ -13,6 +13,7 @@ Each beneficiary has an independent schedule that starts when that beneficiary s
 - After the cliff, vesting is linear by second over 360 days.
 - Fully vested: 420 days after the beneficiary's claim timestamp.
 - No initial unlock and no administrator early-unlock function.
+- The campaign claim window is 30 days from contract deployment. Claims are accepted through the exact deadline; they are rejected after it.
 - A beneficiary can release any amount already vested at any time.
 
 For allocation `A`, claim timestamp `T`, and current timestamp `t`:
@@ -46,11 +47,21 @@ Merkle internal nodes use sorted-pair hashing: hash the concatenation of the low
 
 A beneficiary must call `claim` from their own address. Each address can claim once. The contract caps aggregate claims at `totalAllocation`.
 
-## Funding and custody
+## Funding, claim deadline, and recovery
 
-Before the first claim, the contract must hold at least `totalAllocation` PIPU. Claims revert until the full campaign allocation is funded. The contract has no owner, no admin withdrawal, no emergency unlock, no beneficiary reassignment, and no arbitrary token recovery function.
+The constructor fixes a non-zero `recoveryWallet` and sets `claimDeadline = deployment timestamp + 30 days`. The full `totalAllocation` must be transferred to the contract before any claim; claims revert until fully funded. Because the deadline starts at deployment, fund the contract promptly and publish the claim instructions at launch.
 
-This is intentionally restrictive, but it has a trade-off: allocations that are never claimed remain in the contract permanently. Lost beneficiary keys also cannot be recovered. The project must review this trade-off and publish the campaign allocation, Merkle root, campaign ID, funding transaction, and claim instructions before a real campaign.
+Claims are accepted through the exact deadline and rejected afterward. Strictly after the deadline, anyone may call `recoverUnclaimed()`. The function calculates:
+
+```solidity
+totalAllocation - totalClaimedAmount
+```
+
+and transfers only that unclaimed amount to the immutable recovery wallet. The caller cannot choose or change the destination. Claimed allocations are excluded from recovery and remain in the contract for each beneficiary's 60-day cliff plus 360-day linear vesting. The recovery function is permissionless, so no administrator key or keeper is required to trigger it; however, a transaction still has to be submitted on-chain.
+
+The contract has no owner, no administrator early unlock, no beneficiary reassignment, and no arbitrary token recovery function. The recovery wallet is a fixed treasury/custody destination, so verify its address carefully before deployment. Lost beneficiary keys remain unrecoverable.
+
+Before a real campaign, publish the campaign allocation, Merkle root, campaign ID, claim deadline, recovery wallet, funding transaction, and claim instructions.
 
 ## Required test coverage
 
@@ -61,6 +72,9 @@ The Hardhat tests cover:
 - Independent claim timestamps for different beneficiaries.
 - Invalid proofs and duplicate-claim rejection.
 - Rejection until the full campaign allocation is funded.
+- Claims accepted at the exact 30-day deadline and rejected afterward.
+- Recovery blocked before the deadline, permissionless after it, and limited to unclaimed allocations sent to the fixed recovery wallet.
+- Previously claimed allocations remain available for their beneficiary's vesting and release.
 
 Generate the Merkle root and per-beneficiary proofs with `scripts/generate-airdrop-merkle.js`. Supply these environment variables:
 
