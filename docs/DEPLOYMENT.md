@@ -2,7 +2,7 @@
 
 The deployment script is restricted to BNB Smart Chain testnet (chain ID 97).
 
-1. Install Node.js 20+ and run `npm install`.
+1. Install Node.js 22 or newer and run `npm install`.
 2. Copy `.env.example` to `.env`.
 3. Use a dedicated testnet deployer wallet. Never use a wallet holding mainnet assets.
 4. Obtain test BNB from a reputable faucet.
