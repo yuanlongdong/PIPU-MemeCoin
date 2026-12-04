@@ -81,9 +81,9 @@
  .hero-copy{padding-top:30px}
 }
 @media(max-width:640px){
- .hero{min-height:560px;display:block;padding:24px 6% 0}
- .hero-art{object-fit:cover;object-position:58% center;opacity:.88}
- .hero:after{background:linear-gradient(180deg,rgba(13,4,29,.92) 0%,rgba(13,4,29,.62) 45%,rgba(13,4,29,.08) 100%)}
+ .hero{min-height:500px;display:block;padding:18px 6% 220px;background:#10051f}
+ .hero-art{inset:auto 0 0;width:100%;height:auto;max-height:230px;object-fit:contain;object-position:center bottom;opacity:1}
+ .hero:after{background:linear-gradient(180deg,rgba(13,4,29,.82) 0%,rgba(13,4,29,.58) 44%,rgba(13,4,29,.08) 100%)}
  .hero-copy{padding:12px 0 0;max-width:100%}
  .hero h1{font-size:clamp(44px,12vw,66px)}
  .token-section{background-position:center,right 80%}
