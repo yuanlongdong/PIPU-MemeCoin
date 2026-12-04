@@ -32,7 +32,7 @@ The contract distributes tokens to five constructor-supplied addresses. It does 
 
 ## Development
 
-Requires Node.js 20+.
+Requires Node.js 22 or newer.
 
 ```bash
 npm install
