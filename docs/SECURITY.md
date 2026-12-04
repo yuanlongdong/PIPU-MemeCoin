@@ -33,3 +33,12 @@
 - [ ] Publish a clear incident-response and disclosure process.
 
 Do not deploy to mainnet based solely on passing CI.
+
+
+## Automated static-analysis result (2026-12-04)
+
+- Slither completed successfully against 8 contracts with 102 detectors enabled.
+- The workflow is configured to fail on high-severity or higher findings; this run passed that threshold.
+- Slither reported 5 informational results related to Solidity pragma/compiler-version constraints, including broad pragmas in imported OpenZeppelin interfaces. These are not proof of an exploitable defect, but the compiler/dependency policy should be pinned and reviewed.
+- The scan is not an independent audit and does not establish that the token is safe to deploy.
+- The Slither job installed dependencies without a committed lockfile and npm reported 46 dependency advisories (23 low, 10 moderate, 13 high). This dependency exposure is unresolved and must be triaged before production deployment.
