@@ -39,6 +39,7 @@ contract PIPUAirdropVesting is ReentrancyGuard {
 
     uint256 public totalClaimedAmount;
     uint256 public totalReleasedAmount;
+    bool public unclaimedRecovered;
 
     error ZeroAddress();
     error ZeroValue();
@@ -110,10 +111,12 @@ contract PIPUAirdropVesting is ReentrancyGuard {
      */
     function recoverUnclaimed() external nonReentrant {
         if (block.timestamp <= claimDeadline) revert ClaimPeriodActive();
+        if (unclaimedRecovered) revert NothingToRecover();
 
         uint256 amount = totalAllocation - totalClaimedAmount;
         if (amount == 0) revert NothingToRecover();
 
+        unclaimedRecovered = true;
         token.safeTransfer(recoveryWallet, amount);
         emit UnclaimedTokensRecovered(recoveryWallet, amount);
     }
