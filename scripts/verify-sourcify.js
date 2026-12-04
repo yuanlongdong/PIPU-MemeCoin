@@ -32,6 +32,7 @@ async function main() {
   const files = await findJsonFiles(buildInfoRoot);
   let selected;
   let contractIdentifier;
+  const diagnostics = [];
 
   for (const file of files) {
     if (file.endsWith(".output.json")) continue;
@@ -45,6 +46,16 @@ async function main() {
     }
     const compilerOutput = outputDocument.output ?? outputDocument;
     const found = findPipuContract(compilerOutput.contracts ?? compilerOutput);
+    diagnostics.push({
+      file,
+      infoKeys: Object.keys(info),
+      infoSolc: info.solcLongVersion ?? info.compilerVersion ?? info.solcVersion,
+      infoInputKeys: Object.keys(info.input ?? {}),
+      outputKeys: Object.keys(outputDocument),
+      compilerOutputKeys: Object.keys(compilerOutput),
+      contractsKeys: Object.keys(compilerOutput.contracts ?? {}),
+      found: found ? found.sourceName : null
+    });
     if (found) {
       selected = {
         input: info.input ?? outputDocument.input,
@@ -57,7 +68,7 @@ async function main() {
   }
 
   if (!selected?.input || !selected.solcLongVersion || !contractIdentifier) {
-    throw new Error(`Could not locate complete PIPU build info. Files: ${files.join(", ") || "(none)"}`);
+    throw new Error(`Could not locate complete PIPU build info. Diagnostics: ${JSON.stringify(diagnostics)}`);
   }
 
   const payload = {
