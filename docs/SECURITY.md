@@ -17,13 +17,14 @@
 - A compromised recipient wallet can lose its allocation.
 - A fixed-supply token can still be economically worthless or illiquid.
 - A successful unit test is not a security audit.
-- Dependencies, compiler versions, deployment tooling, and build artifacts must be reviewed and pinned before production use.
+- Dependencies are pinned by `package-lock.json`; compiler and deployment settings still require production review.
 
 ## Pre-launch security checklist
 
 - [ ] Review source code and compiler settings.
 - [ ] Run unit tests and verify all expected allocations.
-- [ ] Run static analysis and resolve findings.
+- [x] Run automated Slither analysis; review the remaining pragma/compiler-version notices.
+- [x] Pin the npm dependency tree and pass `npm audit` with zero reported vulnerabilities.
 - [ ] Obtain an independent smart-contract audit.
 - [ ] Verify deployment bytecode and constructor arguments.
 - [ ] Confirm all five allocation addresses with their controllers.
@@ -41,4 +42,6 @@ Do not deploy to mainnet based solely on passing CI.
 - The workflow is configured to fail on high-severity or higher findings; this run passed that threshold.
 - Slither reported 5 informational results related to Solidity pragma/compiler-version constraints, including broad pragmas in imported OpenZeppelin interfaces. These are not proof of an exploitable defect, but the compiler/dependency policy should be pinned and reviewed.
 - The scan is not an independent audit and does not establish that the token is safe to deploy.
-- The Slither job installed dependencies without a committed lockfile and npm reported 46 dependency advisories (23 low, 10 moderate, 13 high). This dependency exposure is unresolved and must be triaged before production deployment.
+- The latest Slither run used the committed lockfile, analyzed 8 contracts with 102 detectors, and completed successfully with the workflow threshold set to high. It reported 5 pragma/compiler-version notices, largely from imported OpenZeppelin source constraints.
+- The latest locked dependency audit reported 0 vulnerabilities. The lockfile is committed and CI uses `npm ci` for reproducible installation.
+- These automated checks reduce known toolchain risk but are not an independent audit.
