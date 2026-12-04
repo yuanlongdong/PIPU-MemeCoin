@@ -1,7 +1,8 @@
-const { ethers } = require("hardhat");
-require("dotenv").config();
+import "dotenv/config";
+import { network } from "hardhat";
 
 async function main() {
+  const { ethers, networkName } = await network.create();
   const keys = [
     "LIQUIDITY_RECIPIENT", "COMMUNITY_RECIPIENT", "ECOSYSTEM_RECIPIENT",
     "TREASURY_RECIPIENT", "MARKETING_RECIPIENT"
@@ -18,9 +19,9 @@ async function main() {
     throw new Error("Allocation recipient addresses must be distinct");
   }
 
-  const network = await ethers.provider.getNetwork();
-  if (network.chainId !== 97n) {
-    throw new Error(`Refusing deployment: expected BSC testnet chainId 97, got ${network.chainId}`);
+  const currentNetwork = await ethers.provider.getNetwork();
+  if (currentNetwork.chainId !== 97n) {
+    throw new Error(`Refusing deployment: expected BSC testnet chainId 97, got ${currentNetwork.chainId}`);
   }
 
   const Factory = await ethers.getContractFactory("PIPU");
@@ -45,7 +46,8 @@ async function main() {
   }
 
   console.log("PIPU deployed to:", address);
-  console.log("Chain ID:", network.chainId.toString());
+  console.log("Network:", networkName);
+  console.log("Chain ID:", currentNetwork.chainId.toString());
   console.log("Total supply:", ethers.formatEther(supply));
   console.log("Allocation recipients:", recipients);
 }
