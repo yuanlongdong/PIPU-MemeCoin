@@ -6,7 +6,11 @@ PIPU is an original internet-native character and experimental meme-token projec
 
 ## Status
 
-Early development. No token has been deployed. There is no live liquidity pool, market, holder count, or trading volume. The website is English-only.
+Testnet deployment is complete. The PIPU contract is deployed on BNB Smart Chain Testnet (chain ID 97), and Sourcify reports exact matches for both creation and runtime bytecode. This is not a mainnet launch. No live liquidity pool, market, holder count, or trading volume is claimed. The website is English-only.
+
+- Testnet contract: `0x9953A02560669C2f057F74D9885e14BD4cA46485`
+- [Verified source on Sourcify](https://repo.sourcify.dev/97/0x9953A02560669C2f057F74D9885e14BD4cA46485)
+- [BSCTrace testnet explorer](https://testnet.bsctrace.com/) (search the contract address)
 
 ## Token specification
 
