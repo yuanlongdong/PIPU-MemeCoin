@@ -1,0 +1,45 @@
+name: Verify PIPU source on Sourcify
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/verify-pipu-sourcify.yml"
+      - "scripts/verify-sourcify.js"
+      - "contracts/**"
+      - "hardhat.config.js"
+      - "package-lock.json"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pipu-sourcify-verification
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install locked dependencies
+        run: npm ci --include=optional --no-audit --no-fund
+
+      - name: Compile exact project sources
+        run: npm run compile
+
+      - name: Check verification script
+        run: node --check scripts/verify-sourcify.js
+
+      - name: Submit and confirm Sourcify verification
+        run: node scripts/verify-sourcify.js
