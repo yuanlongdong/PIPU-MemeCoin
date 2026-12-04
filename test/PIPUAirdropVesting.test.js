@@ -19,7 +19,7 @@ function makeLeaf(ethers, chainId, tokenAddress, campaignId, account, amount) {
 
 async function deployFixture({ fund = true } = {}) {
   const { ethers } = await network.create();
-  const [deployer, community, alice, bob, attacker] = await ethers.getSigners();
+  const [deployer, community, alice, bob, attacker, recoveryWallet] = await ethers.getSigners();
 
   const Token = await ethers.getContractFactory("PIPU");
   const token = await Token.deploy(
@@ -48,7 +48,7 @@ async function deployFixture({ fund = true } = {}) {
 
   const Vesting = await ethers.getContractFactory("PIPUAirdropVesting");
   const vesting = await Vesting.deploy(
-    tokenAddress, root, campaignId, allocation
+    tokenAddress, root, campaignId, allocation, recoveryWallet.address
   );
   await vesting.waitForDeployment();
 
@@ -57,7 +57,7 @@ async function deployFixture({ fund = true } = {}) {
   }
 
   return {
-    ethers, token, vesting, alice, bob, attacker,
+    ethers, token, vesting, alice, bob, attacker, recoveryWallet,
     aliceAmount, bobAmount, allocation,
     aliceProof: [bobLeaf],
     bobProof: [aliceLeaf]
@@ -130,6 +130,52 @@ describe("PIPUAirdropVesting", function () {
         unfunded.aliceAmount, unfunded.aliceProof
       )
     ).to.be.revertedWithCustomError(unfunded.vesting, "CampaignNotFullyFunded");
+  });
+
+
+  it("allows claims through day 30, then rejects new claims and recovers only unclaimed tokens", async function () {
+    const {
+      ethers, token, vesting, alice, bob, attacker, recoveryWallet,
+      aliceAmount, bobAmount, aliceProof, bobProof
+    } = await deployFixture();
+
+    const deadline = await vesting.claimDeadline();
+    expect(await vesting.CLAIM_DURATION()).to.equal(30n * BigInt(DAY));
+
+    // Recovery is unavailable before the deadline.
+    await ethers.provider.send("evm_setNextBlockTimestamp", [Number(deadline - 2n)]);
+    await expect(
+      vesting.connect(attacker).recoverUnclaimed()
+    ).to.be.revertedWithCustomError(vesting, "ClaimPeriodActive");
+
+    // The beneficiary can still claim at the exact deadline.
+    await ethers.provider.send("evm_setNextBlockTimestamp", [Number(deadline)]);
+    const initialAliceBalance = await token.balanceOf(alice.address);
+    await vesting.connect(alice).claim(aliceAmount, aliceProof);
+
+    // The next block is after the deadline; anyone can trigger recovery.
+    const recoveryBalanceBefore = await token.balanceOf(recoveryWallet.address);
+    await vesting.connect(attacker).recoverUnclaimed();
+
+    expect(await token.balanceOf(recoveryWallet.address) - recoveryBalanceBefore)
+      .to.equal(bobAmount);
+    expect(await token.balanceOf(await vesting.getAddress())).to.equal(aliceAmount);
+
+    await expect(
+      vesting.connect(bob).claim(bobAmount, bobProof)
+    ).to.be.revertedWithCustomError(vesting, "ClaimPeriodEnded");
+
+    // The claimed beneficiary's allocation remains in the vesting contract.
+    const aliceStart = await vesting.claimTime(alice.address);
+    await setNextTimestamp(ethers, aliceStart + 420n * BigInt(DAY));
+    await vesting.connect(alice).release();
+    expect(await token.balanceOf(alice.address)).to.equal(
+      initialAliceBalance + aliceAmount
+    );
+
+    await expect(
+      vesting.connect(attacker).recoverUnclaimed()
+    ).to.be.revertedWithCustomError(vesting, "NothingToRecover");
   });
 
   it("fully vests after 60 + 360 days", async function () {
