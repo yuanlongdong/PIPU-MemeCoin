@@ -9,24 +9,38 @@ if (password.length < 16) throw new Error("Use at least 16 characters for the ba
 const confirm = await readHiddenPassword("Re-enter backup password: ");
 if (password !== confirm) throw new Error("Passwords do not match.");
 
-async function readHiddenPassword(prompt) {
-  process.stdout.write(prompt);
-  if (process.stdin.isTTY) process.stdin.setRawMode(true);
-  process.stdin.resume();
-  let value = "";
-  for await (const chunk of process.stdin) {
-    for (const ch of chunk.toString("utf8")) {
-      if (ch === "\n" || ch === "\r") {
-        if (process.stdin.isTTY) process.stdin.setRawMode(false);
-        process.stdout.write("\n");
-        return value;
+function readHiddenPassword(prompt) {
+  return new Promise((resolve, reject) => {
+    const input = process.stdin;
+    const isTTY = Boolean(input.isTTY);
+    let value = "";
+    const cleanup = () => {
+      input.off("data", onData);
+      if (isTTY) input.setRawMode(false);
+      input.pause();
+      process.stdout.write("\\n");
+    };
+    const onData = (chunk) => {
+      for (const ch of chunk.toString("utf8")) {
+        if (ch === "\\n" || ch === "\\r") {
+          cleanup();
+          resolve(value);
+          return;
+        }
+        if (ch === "\\u0003") {
+          cleanup();
+          reject(new Error("Cancelled."));
+          return;
+        }
+        if (ch === "\\u007f" || ch === "\\b") value = value.slice(0, -1);
+        else value += ch;
       }
-      if (ch === "\u0003") process.exit(130);
-      if (ch === "\u007f" || ch === "\b") value = value.slice(0, -1);
-      else value += ch;
-    }
-  }
-  return value;
+    };
+    process.stdout.write(prompt);
+    if (isTTY) input.setRawMode(true);
+    input.resume();
+    input.on("data", onData);
+  });
 }
 
 const roles = [
