@@ -34,3 +34,57 @@
 .social.web i{width:19px;height:19px;border:3px solid #fff;border-radius:50%;background:transparent}
 .social.web i:before{content:"";position:absolute;inset:-3px 4px;border-left:2px solid #fff;border-right:2px solid #fff;border-radius:50%}
 .social.web i:after{content:"";position:absolute;left:0;right:0;top:7px;border-top:2px solid #fff}
+
+
+/* GitHub Pages root-site image-led redesign. */
+.hero{
+  min-height:clamp(470px,43vw,590px);
+  padding:0 6% 0;
+  grid-template-columns:minmax(360px,.78fr) minmax(0,1.22fr);
+  align-items:center;
+  background:#10051f;
+  isolation:isolate;
+}
+.hero:before{display:none}
+.hero-art{
+  position:absolute;inset:0;width:100%;height:100%;
+  object-fit:cover;object-position:center 48%;
+  z-index:-1;image-rendering:pixelated;
+}
+.hero:after{
+  content:"";position:absolute;inset:0;z-index:0;pointer-events:none;
+  background:linear-gradient(90deg,rgba(13,4,29,.94) 0%,rgba(13,4,29,.82) 32%,rgba(13,4,29,.12) 65%,rgba(13,4,29,.04) 100%),
+             linear-gradient(0deg,rgba(13,4,29,.38),transparent 30%);
+}
+.hero-copy{position:relative;z-index:2;padding:34px 0 42px;max-width:600px}
+.hero h1{font-size:clamp(54px,7.3vw,104px);letter-spacing:-.07em}
+.hero h2{font-size:clamp(17px,2.2vw,29px);line-height:1.5}
+.hero-scene{display:none}
+.feature-bar{margin-top:-1px;backdrop-filter:blur(14px);background:rgba(20,7,43,.92)}
+.token-section{
+  background:linear-gradient(90deg,rgba(15,5,34,.96) 0%,rgba(25,8,54,.82) 58%,rgba(25,8,54,.42) 100%),
+    url("assets/pipu-hero.webp") center 84%/cover no-repeat;
+  border-bottom:2px solid #7e2bc4;
+}
+.mascot-stage .halo{display:none}
+.roadmap{
+  background:linear-gradient(90deg,rgba(19,6,39,.96),rgba(19,6,39,.84)),
+    url("assets/pipu-hero.webp") center 90%/cover no-repeat;
+}
+.community{
+  background:linear-gradient(100deg,rgba(22,7,46,.96),rgba(22,7,46,.88)),
+    url("assets/pipu-hero.webp") center 70%/cover no-repeat;
+}
+@media(max-width:900px){
+ .hero{grid-template-columns:minmax(290px,.85fr) minmax(0,1.15fr);min-height:450px;padding-left:5%;padding-right:4%}
+ .hero-art{object-position:57% center}
+ .hero-copy{padding-top:30px}
+}
+@media(max-width:640px){
+ .hero{min-height:560px;display:block;padding:24px 6% 0}
+ .hero-art{object-fit:cover;object-position:58% center;opacity:.88}
+ .hero:after{background:linear-gradient(180deg,rgba(13,4,29,.92) 0%,rgba(13,4,29,.62) 45%,rgba(13,4,29,.08) 100%)}
+ .hero-copy{padding:12px 0 0;max-width:100%}
+ .hero h1{font-size:clamp(44px,12vw,66px)}
+ .token-section{background-position:center,right 80%}
+}
