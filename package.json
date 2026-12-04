@@ -2,6 +2,7 @@
   "name": "pipu-memecoin",
   "version": "0.1.0",
   "private": true,
+  "type": "module",
   "description": "PIPU fixed-supply meme token project",
   "scripts": {
     "compile": "hardhat compile",
@@ -9,9 +10,9 @@
     "deploy:testnet": "hardhat run scripts/deploy.js --network bscTestnet"
   },
   "devDependencies": {
-    "@nomicfoundation/hardhat-toolbox": "^5.0.0",
-    "@openzeppelin/contracts": "^5.0.2",
-    "dotenv": "^16.4.5",
-    "hardhat": "^2.22.5"
+    "@nomicfoundation/hardhat-toolbox-mocha-ethers": "4.0.0",
+    "@openzeppelin/contracts": "5.4.0",
+    "dotenv": "16.6.1",
+    "hardhat": "3.24.0"
   }
 }
