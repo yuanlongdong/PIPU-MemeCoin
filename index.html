@@ -77,6 +77,14 @@
       <div><small>DECIMALS</small><b>18</b></div>
       <div><small>SOURCE MATCH</small><b>Creation + Runtime</b></div>
     </div>
+    <div class="chain-live" aria-live="polite">
+      <div class="chain-live-head"><span class="status-dot" id="chain-live-dot"></span><b>ON-CHAIN DATA</b><span id="chain-live-status">Connecting to BNB Testnet…</span></div>
+      <div class="chain-live-grid">
+        <div><small>LIVE TOTAL SUPPLY</small><strong id="live-total-supply">Loading…</strong><small>PIPU</small></div>
+        <div><small>NETWORK</small><strong id="live-network">Checking…</strong><small>Chain ID 97</small></div>
+        <div><small>LAST UPDATED</small><strong id="live-updated">—</strong><small>Browser RPC read</small></div>
+      </div>
+    </div>
     <p class="contract-note">Testnet token only. It has no guaranteed market value. This deployment does not represent a mainnet launch, live liquidity pool or exchange listing.</p>
   </div>
 </section>
@@ -111,5 +119,49 @@ copyContract?.addEventListener('click',async()=>{
     copyContract.textContent=value;
   }
 });
+
+// Read public on-chain values directly from BNB Smart Chain Testnet.
+(async()=>{
+  const contract="0x9953A02560669C2f057F74D9885e14BD4cA46485";
+  const endpoints=[
+    "https://bsc-testnet-dataseed.bnbchain.org",
+    "https://data-seed-prebsc-1-s1.bnbchain.org:8545"
+  ];
+  const status=document.getElementById("chain-live-status");
+  const dot=document.getElementById("chain-live-dot");
+  const supplyEl=document.getElementById("live-total-supply");
+  const networkEl=document.getElementById("live-network");
+  const updatedEl=document.getElementById("live-updated");
+  const rpc=async(url,method,params)=>{
+    const response=await fetch(url,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({jsonrpc:"2.0",id:1,method,params})});
+    if(!response.ok) throw new Error("RPC HTTP "+response.status);
+    const data=await response.json();
+    if(data.error) throw new Error(data.error.message||"RPC error");
+    return data.result;
+  };
+  for(const endpoint of endpoints){
+    try{
+      const chainId=await rpc(endpoint,"eth_chainId",[]);
+      if(chainId!=="0x61") throw new Error("Unexpected chain");
+      const raw=await rpc(endpoint,"eth_call",[{to:contract,data:"0x18160ddd"},"latest"]);
+      const amount=BigInt(raw);
+      const whole=amount/1000000000000000000n;
+      const fraction=amount%1000000000000000000n;
+      const formatted=whole.toLocaleString("en-US")+(fraction===0n?"":"."+fraction.toString().padStart(18,"0").replace(/0+$/,""));
+      supplyEl.textContent=formatted;
+      networkEl.textContent="Connected";
+      updatedEl.textContent=new Date().toLocaleTimeString();
+      status.textContent="Live RPC read successful";
+      dot.style.background="#55e69b";
+      return;
+    }catch(error){
+      status.textContent="Trying backup RPC…";
+    }
+  }
+  networkEl.textContent="Unavailable";
+  status.textContent="Live data unavailable — retry later";
+  dot.style.background="#f3a64a";
+  supplyEl.textContent="Not available";
+})();
 </script>
 </body></html>
