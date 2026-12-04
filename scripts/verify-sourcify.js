@@ -22,11 +22,23 @@ async function main() {
   let contractIdentifier;
 
   for (const file of files) {
+    if (file.endsWith(".output.json")) continue;
     const info = JSON.parse(await readFile(file, "utf8"));
-    const sourceEntries = Object.entries(info.output?.contracts ?? {});
+    const outputPath = file.replace(/\\.json$/, ".output.json");
+    let outputDocument;
+    try {
+      outputDocument = JSON.parse(await readFile(outputPath, "utf8"));
+    } catch {
+      outputDocument = info;
+    }
+    const compilerOutput = outputDocument.output ?? outputDocument;
+    const sourceEntries = Object.entries(compilerOutput.contracts ?? {});
     for (const [sourceName, contracts] of sourceEntries) {
       if (contracts?.PIPU) {
-        selected = info;
+        selected = {
+          input: info.input ?? outputDocument.input,
+          solcLongVersion: info.solcLongVersion ?? info.compilerVersion ?? info.solcVersion
+        };
         contractIdentifier = `${sourceName}:PIPU`;
         break;
       }
