@@ -16,6 +16,18 @@ async function findJsonFiles(directory) {
   return files;
 }
 
+function findPipuContract(value, path = []) {
+  if (!value || typeof value !== "object") return undefined;
+  if (Object.prototype.hasOwnProperty.call(value, "PIPU")) {
+    return { sourceName: path[path.length - 1], contract: value.PIPU };
+  }
+  for (const [key, child] of Object.entries(value)) {
+    const found = findPipuContract(child, [...path, key]);
+    if (found) return found;
+  }
+  return undefined;
+}
+
 async function main() {
   const files = await findJsonFiles(buildInfoRoot);
   let selected;
@@ -29,26 +41,23 @@ async function main() {
     try {
       outputDocument = JSON.parse(await readFile(outputPath, "utf8"));
     } catch {
-      outputDocument = info;
+      outputDocument = info.output ?? info;
     }
     const compilerOutput = outputDocument.output ?? outputDocument;
-    const sourceEntries = Object.entries(compilerOutput.contracts ?? {});
-    for (const [sourceName, contracts] of sourceEntries) {
-      if (contracts?.PIPU) {
-        selected = {
-          input: info.input ?? outputDocument.input,
-          solcLongVersion: info.solcLongVersion ?? info.compilerVersion ?? info.solcVersion
-        };
-        contractIdentifier = `${sourceName}:PIPU`;
-        break;
-      }
+    const found = findPipuContract(compilerOutput.contracts ?? compilerOutput);
+    if (found) {
+      selected = {
+        input: info.input ?? outputDocument.input,
+        solcLongVersion: info.solcLongVersion ?? info.compilerVersion ?? info.solcVersion ??
+          outputDocument.solcLongVersion ?? outputDocument.compilerVersion ?? outputDocument.solcVersion
+      };
+      contractIdentifier = `${found.sourceName}:PIPU`;
+      break;
     }
-    if (selected) break;
   }
 
   if (!selected?.input || !selected.solcLongVersion || !contractIdentifier) {
-    const available = files.length ? files.join(", ") : "(no JSON files found)";
-    throw new Error(`Could not locate PIPU build info. Searched ${buildInfoRoot}; files: ${available}`);
+    throw new Error(`Could not locate complete PIPU build info. Files: ${files.join(", ") || "(none)"}`);
   }
 
   const payload = {
