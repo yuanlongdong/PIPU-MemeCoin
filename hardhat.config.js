@@ -1,21 +1,28 @@
-require("@nomicfoundation/hardhat-toolbox");
-require("dotenv").config();
+import "dotenv/config";
+import { defineConfig } from "hardhat/config";
+import hardhatToolboxMochaEthers from "@nomicfoundation/hardhat-toolbox-mocha-ethers";
 
-const accounts = process.env.DEPLOYER_PRIVATE_KEY
-  ? [process.env.DEPLOYER_PRIVATE_KEY]
-  : [];
+const deployerKey = process.env.DEPLOYER_PRIVATE_KEY;
 
-module.exports = {
+export default defineConfig({
+  plugins: [hardhatToolboxMochaEthers],
   solidity: {
-    version: "0.8.24",
-    settings: { optimizer: { enabled: true, runs: 200 } }
+    profiles: {
+      default: { version: "0.8.24" },
+      production: {
+        version: "0.8.24",
+        settings: { optimizer: { enabled: true, runs: 200 } }
+      }
+    }
   },
   networks: {
     bscTestnet: {
+      type: "http",
+      chainType: "generic",
       url: process.env.BSC_TESTNET_RPC_URL || "https://bsc-testnet-dataseed.bnbchain.org",
       chainId: 97,
-      accounts
+      accounts: deployerKey ? [deployerKey] : []
     }
   },
-  mocha: { timeout: 60000 }
-};
+  test: { mocha: { timeout: 60000 } }
+});
