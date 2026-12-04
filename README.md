@@ -49,3 +49,15 @@ The token intentionally has no owner, post-deployment mint function, tax logic, 
 ## Disclaimer
 
 PIPU is an experimental digital-token and internet-culture project. Tokens may lose all value. This repository is not investment, legal, tax, or financial advice. Obtain independent professional review before any public launch.
+
+
+## Website
+
+The English-only static website is in `website/`. To publish it, enable GitHub Pages for this repository with **GitHub Actions** as the build source, then run the **Deploy PIPU Website** workflow from the Actions tab. The repository is currently private; Pages availability depends on the repository's GitHub plan and visibility settings.
+
+## Project documents
+
+- [Tokenomics](docs/TOKENOMICS.md)
+- [Security scope and launch checklist](docs/SECURITY.md)
+- [Roadmap](docs/ROADMAP.md)
+- [Testnet deployment guide](docs/DEPLOYMENT.md)
