@@ -1,0 +1,23 @@
+name: Solidity Static Analysis
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  slither:
+    name: Slither security analysis
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Analyze Solidity contracts
+        uses: crytic/slither-action@v0.4.2
+        with:
+          target: .
+          node-version: "22"
+          fail-on: high
