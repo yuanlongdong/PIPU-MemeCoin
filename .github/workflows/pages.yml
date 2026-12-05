@@ -19,6 +19,7 @@ on:
       - 'package-lock.json'
       - '.nojekyll'
       - 'website/**'
+      - 'assets/**'
       - '.github/workflows/pages.yml'
   workflow_dispatch:
 
