@@ -5,7 +5,7 @@ const TOKEN_ADDRESS = "0x9953A02560669C2f057F74D9885e14BD4cA46485";
 const ROUTER_ADDRESS = "0x9Ac64Cc6e4415144C455BD8E4837Fea55603e5c3";
 const FACTORY_ADDRESS = "0xb7926c0430afb07aa7defde6da862ae0bde767bc";
 // Lowercase form avoids ethers checksum rejection; getAddress() normalizes it at runtime.
-const WBNB_ADDRESS = "0xae13d989dac2f0debf460ac112a837c89baa7cd";
+const WBNB_ADDRESS = "0xae13d989dac2f0debff460ac112a837c89baa7cd";
 
 const ERC20_ABI = [
   "function name() view returns (string)",
