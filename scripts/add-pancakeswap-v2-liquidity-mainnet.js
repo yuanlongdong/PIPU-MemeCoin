@@ -1,5 +1,6 @@
 import "dotenv/config";
 import { network } from "hardhat";
+import { parseDecimalUnits, parseGasReserveBnb, parseSlippageBps } from "./mainnet-validation.js";
 
 const MAINNET_CONFIRMATION = "CREATE PIPU/BNB POOL ON BSC MAINNET";
 const ROUTER_ADDRESS = "0x10ED43C718714eb63d5aA57B78B54704E256024E";
@@ -69,17 +70,9 @@ async function main() {
 
   const pipuAmountText = required("PIPU_MAINNET_LIQUIDITY_AMOUNT");
   const bnbAmountText = required("BNB_MAINNET_LIQUIDITY_AMOUNT");
-  if (!/^\d+(\.\d{1,18})?$/.test(pipuAmountText) || !/^\d+(\.\d{1,18})?$/.test(bnbAmountText)) {
-    throw new Error("Liquidity amounts must be positive decimal numbers with at most 18 decimal places.");
-  }
-  const pipuAmount = ethers.parseUnits(pipuAmountText, 18);
-  const bnbAmount = ethers.parseEther(bnbAmountText);
-  if (pipuAmount <= 0n || bnbAmount <= 0n) throw new Error("Both liquidity amounts must be greater than zero.");
-
-  const slippageBps = Number(process.env.MAINNET_LIQUIDITY_SLIPPAGE_BPS || "50");
-  if (!Number.isInteger(slippageBps) || slippageBps < 0 || slippageBps > 500) {
-    throw new Error("MAINNET_LIQUIDITY_SLIPPAGE_BPS must be an integer from 0 to 500 (0%-5%).");
-  }
+  const pipuAmount = parseDecimalUnits(pipuAmountText, 18, "PIPU_MAINNET_LIQUIDITY_AMOUNT");
+  const bnbAmount = parseDecimalUnits(bnbAmountText, 18, "BNB_MAINNET_LIQUIDITY_AMOUNT");
+  const slippageBps = parseSlippageBps(process.env.MAINNET_LIQUIDITY_SLIPPAGE_BPS);
 
   const [tokenCode, routerCode, factoryCode, wbnbCode] = await Promise.all([
     ethers.provider.getCode(tokenAddress),
@@ -117,10 +110,7 @@ async function main() {
   // Keep a configurable native-token reserve for approval and liquidity transactions.
   // This is a user-selected safety floor, not a live gas-cost estimate.
   const gasReserveText = process.env.PIPU_MAINNET_GAS_RESERVE_BNB?.trim() || "0.003";
-  if (!/^\d+(\.\d{1,18})?$/.test(gasReserveText)) {
-    throw new Error("PIPU_MAINNET_GAS_RESERVE_BNB must be a non-negative decimal with at most 18 decimal places.");
-  }
-  const gasReserve = ethers.parseEther(gasReserveText);
+  const gasReserve = parseGasReserveBnb(gasReserveText);
   if (nativeBalance < bnbAmount + gasReserve) {
     throw new Error(`Insufficient BNB. Signer has ${ethers.formatEther(nativeBalance)}; needs contribution plus ${gasReserveText} BNB configured gas reserve.`);
   }
