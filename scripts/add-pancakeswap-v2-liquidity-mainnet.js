@@ -117,7 +117,7 @@ async function main() {
   // Keep a configurable native-token reserve for approval and liquidity transactions.
   // This is a user-selected safety floor, not a live gas-cost estimate.
   const gasReserveText = process.env.PIPU_MAINNET_GAS_RESERVE_BNB?.trim() || "0.003";
-  if (!/^\\d+(\\.\\d{1,18})?$/.test(gasReserveText)) {
+  if (!/^\d+(\.\d{1,18})?$/.test(gasReserveText)) {
     throw new Error("PIPU_MAINNET_GAS_RESERVE_BNB must be a non-negative decimal with at most 18 decimal places.");
   }
   const gasReserve = ethers.parseEther(gasReserveText);
