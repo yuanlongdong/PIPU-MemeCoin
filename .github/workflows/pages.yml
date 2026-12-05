@@ -9,6 +9,8 @@ on:
       - 'swap.html'
       - 'swap.css'
       - 'swap.js'
+      - 'swap-mainnet.html'
+      - 'swap-mainnet.js'
       - 'mainnet-launch.html'
       - 'mainnet-launch.js'
       - 'contracts/**'

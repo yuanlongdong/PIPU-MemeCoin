@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#10051f">
+<meta name="description" content="Trade PIPU on BNB Smart Chain mainnet through PancakeSwap V2.">
+<link rel="icon" type="image/webp" href="assets/pipu-mascot.webp">
+<title>PIPU 主网交易</title>
+<link rel="stylesheet" href="swap.css">
+<style>
+.mainnet-tag{display:inline-flex;align-items:center;gap:8px;padding:8px 12px;border:1px solid #398b68;border-radius:99px;color:#a9efc4;font-size:12px;font-weight:800}
+.mainnet-tag:before{content:"";width:8px;height:8px;border-radius:50%;background:#55e69b}
+.trade-card{margin-top:18px}.pool-info{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:18px 0}.pool-info>div{background:#130825;border:1px solid #563078;border-radius:14px;padding:14px;min-width:0}.pool-info small{display:block;color:#cbb5df;font-size:11px;margin-bottom:8px}.pool-info strong{font-size:14px;overflow-wrap:anywhere}.subtle{color:#cbb5df;font-size:12px;line-height:1.6}.token-address{font-size:11px;overflow-wrap:anywhere}.warning{margin-top:18px}.status[data-kind="error"]{color:#ff9d9d}.status[data-kind="success"]{color:#9bf0bd}.status[data-kind="pending"]{color:#ffd66b}.actions button:disabled{opacity:.5;cursor:not-allowed}.trade-tabs{display:flex;gap:10px;margin:20px 0}.trade-tabs button{flex:1;padding:12px;border-radius:12px;border:1px solid #7b35bb;background:#24103d;color:#fff;font-weight:800}.trade-tabs button.active{background:#ffc52f;color:#24103d;border-color:#ffc52f}.quote{margin-top:16px}.details{display:flex;flex-wrap:wrap;gap:14px}.details a{color:#e1c5ff}@media(max-width:520px){.pool-info{grid-template-columns:1fr}}
+</style>
+</head>
+<body><main class="wrap">
+<header class="top"><a class="brand" href="index.html"><img src="assets/pipu-mascot.webp" alt="" style="width:30px;height:30px;vertical-align:middle"> PIPU</a><a class="back" href="index.html">← 返回官网</a></header>
+<section class="card">
+<div class="eyebrow">PIPU · BNB SMART CHAIN MAINNET</div>
+<h1 class="heading">PIPU 主网交易</h1>
+<p class="intro">通过 PancakeSwap V2 路由器直接交易。页面通过你的钱包 RPC 读取池子，不要求打开区块浏览器。</p>
+<div class="mainnet-tag">BNB Smart Chain 主网 · Chain ID 56</div>
+<div class="pool-info">
+<div><small>交易池</small><strong id="pair-address" class="token-address">0xbc6ED2258A0A62C10fc4702F8ffb1BC4B8338569</strong></div>
+<div><small>池子状态</small><strong id="pool-state">等待连接钱包</strong></div>
+<div><small>PIPU 储备</small><strong id="pipu-reserve">—</strong></div>
+<div><small>BNB 储备</small><strong id="bnb-reserve">—</strong></div>
+</div>
+<div class="trade-card">
+<div class="trade-tabs"><button type="button" data-mode="buy" class="active">买入 PIPU</button><button type="button" data-mode="sell">卖出 PIPU</button></div>
+<label class="field" id="amount-label" for="amount">支付 BNB</label>
+<div class="amount-row"><input id="amount" type="number" min="0" step="any" inputmode="decimal" placeholder="0.0" autocomplete="off"><span class="ticker" id="input-ticker">BNB</span></div>
+<div class="quote"><small>预计收到</small><strong id="quote-output">—</strong><p id="quote-hint">连接钱包后读取实时链上报价。</p></div>
+<div class="settings"><label for="slippage">滑点容忍度</label><input id="slippage" type="number" min="0.1" max="20" step="0.1" value="1"> <span>%</span></div>
+<div class="actions"><button id="connect" type="button">连接 MetaMask</button><button id="trade" class="primary" type="button" disabled>买入 PIPU</button></div>
+<div class="wallet" id="wallet">钱包未连接</div>
+<div class="status" id="status" aria-live="polite">点击连接钱包。查询报价只使用链上只读调用；买卖和授权均需你在钱包中确认。</div>
+</div>
+<div class="warning"><b>风险提示：</b>这是一个非常浅的流动性池，少量交易也可能造成较大滑点。页面会显示预估输出，但实际成交可能不同。请先用极小金额测试。LP 代币未锁定。</div>
+<p class="subtle">代币地址会从池子合约读取，并验证代币符号、总供应量、路由器工厂和 WBNB 地址。不要在本页面输入助记词或私钥。</p>
+<div class="details"><a id="token-link" href="#" hidden>复制 PIPU 合约地址</a><a href="https://pancakeswap.finance/swap" target="_blank" rel="noopener noreferrer">PancakeSwap 官方交易界面 ↗</a></div>
+</section></main>
+<script type="module" src="swap-mainnet.js"></script></body></html>

@@ -5,6 +5,9 @@ on:
     branches: [main, feature/metamask-mainnet-launch-flow]
     paths:
       - 'scripts/check-testnet-allocation-rpc.js'
+      - 'scripts/check-pipu-mainnet-pair.js'
+      - 'swap-mainnet.html'
+      - 'swap-mainnet.js'
       - 'mainnet-launch.html'
       - 'mainnet-launch.js'
       - 'contracts/**'
@@ -40,8 +43,12 @@ jobs:
         run: npm ci
       - name: Check browser launch script syntax
         run: node --check mainnet-launch.js
+      - name: Check mainnet swap script syntax
+        run: node --check swap-mainnet.js
       - name: Live BSC testnet allocation RPC smoke test
         run: node scripts/check-testnet-allocation-rpc.js
+      - name: Live BNB mainnet PIPU pair verification
+        run: node scripts/check-pipu-mainnet-pair.js
       - name: Compile exact production contract
         run: npx hardhat compile --build-profile production
       - name: Validate exported deployment artifact
