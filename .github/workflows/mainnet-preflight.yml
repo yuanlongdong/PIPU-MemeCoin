@@ -32,6 +32,11 @@ jobs:
       - name: Run read-only BSC mainnet deployment preflight
         env:
           PIPU_MAINNET_DEPLOYER_ADDRESS: ${{ vars.PIPU_MAINNET_DEPLOYER_ADDRESS }}
+          LIQUIDITY_RECIPIENT: ${{ vars.LIQUIDITY_RECIPIENT }}
+          COMMUNITY_RECIPIENT: ${{ vars.COMMUNITY_RECIPIENT }}
+          ECOSYSTEM_RECIPIENT: ${{ vars.ECOSYSTEM_RECIPIENT }}
+          TREASURY_RECIPIENT: ${{ vars.TREASURY_RECIPIENT }}
+          MARKETING_RECIPIENT: ${{ vars.MARKETING_RECIPIENT }}
           BSC_MAINNET_RPC_URL: ${{ secrets.BSC_MAINNET_RPC_URL }}
           PIPU_MAINNET_DEPLOY_EXECUTE: "false"
         run: npm run deploy:check:mainnet
