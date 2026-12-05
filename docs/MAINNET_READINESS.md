@@ -49,6 +49,7 @@ The script requires all of the following:
 - Read-only preflight is the default: `npm run liquidity:check:mainnet` performs RPC, contract, balance, and pair checks without sending transactions.
 - To permit actual transactions, explicitly set `PIPU_MAINNET_LIQUIDITY_EXECUTE=true` **and** `CONFIRM_MAINNET_POOL_CREATION=CREATE PIPU/BNB POOL ON BSC MAINNET`, then run `npm run liquidity:add:mainnet`.
 - Optional `PIPU_MAINNET_LP_RECIPIENT`; if omitted, LP tokens go to the liquidity signer.
+- Optional `PIPU_MAINNET_GAS_RESERVE_BNB`; defaults to `0.003` BNB and sets the minimum native BNB balance to retain after the requested contribution. Choose this only after checking current network fees; it is a configurable floor, not a dynamic gas estimate.
 
 For a new or empty pair, the requested PIPU/BNB ratio establishes the initial pool price. For an existing liquid pair, the script mirrors PancakeSwap V2 Router02's optimal-amount selection: it calculates the expected matched PIPU and BNB contribution from current reserves, then applies the slippage tolerance to those expected amounts. This avoids the previous overly strict behavior where minimums were calculated from both full requested amounts and could reject a valid reserve-ratio adjustment. A pair with only one nonzero reserve is treated as abnormal and rejected. The preflight prints requested amounts, expected actual contribution, and minimum accepted amounts so they can be reviewed before execution.
 
