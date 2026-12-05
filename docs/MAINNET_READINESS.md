@@ -69,9 +69,10 @@ No mainnet liquidity script has been executed. The script is not a recommendatio
 
 ## Deployment guard
 
-The separate `deploy:mainnet` command checks chain ID 56 and requires:
+The `deploy:check:mainnet` command is read-only by default. The `deploy:mainnet` command also remains read-only unless both of these variables are explicitly set:
 
 ```text
+PIPU_MAINNET_DEPLOY_EXECUTE=true
 CONFIRM_MAINNET_DEPLOYMENT=I_UNDERSTAND_MAINNET_DEPLOYMENT_IS_IRREVERSIBLE
 ```
 
