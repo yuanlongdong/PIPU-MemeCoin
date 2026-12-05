@@ -58,10 +58,22 @@ const seenLogIds = new Set();
 const blockTimes = new Map();
 let volumeSeries;
 if (chartNode) {
-  if (!window.klinecharts?.init) {
-    chartNote.textContent = "KLineChart failed to load. Check your network connection and reload.";
-  } else {
-    chart = window.klinecharts.init(chartNode);
+  try {
+    if (!window.klinecharts || typeof window.klinecharts.init !== "function") {
+      throw new Error("KLineChart CDN did not load (window.klinecharts.init is missing)");
+    }
+    chart = window.klinecharts.init(chartNode, {
+      locale: "en-US",
+      timezone: "Asia/Taipei",
+      styles: "dark",
+      layout: {
+        pane: { height: 260, minHeight: 100 },
+        yAxis: { position: "right" }
+      }
+    });
+    if (!chart || typeof chart.applyNewData !== "function") {
+      throw new Error("KLineChart API mismatch: applyNewData is unavailable");
+    }
     chart.setStyles({
       grid: {
         horizontal: { color: "#35204c" },
@@ -90,7 +102,6 @@ if (chartNode) {
         vertical: { line: { color: "#8866a8" }, text: { backgroundColor: "#6b2bb2" } }
       }
     });
-    chart.setTimezone("UTC");
     chart.setPriceVolumePrecision(10, 2);
     chart.createIndicator("VOL", false, { height: 72 });
     if (window.ResizeObserver) {
@@ -101,6 +112,10 @@ if (chartNode) {
       document.querySelectorAll("[data-period]").forEach(item => item.classList.toggle("active", item === button));
       loadCandles(true);
     }));
+    chartNote.textContent = "Chart library ready. Connecting to BNB Smart Chain Testnet…";
+  } catch (error) {
+    chart = null;
+    chartNote.textContent = "Chart initialization failed: " + (error?.message || String(error));
   }
 }
 async function loadCandles(force = false) {
@@ -112,6 +127,9 @@ async function loadCandles(force = false) {
   }
   chartLoading = true;
   try {
+    chartNote.textContent = "Connecting to BNB Smart Chain Testnet RPC…";
+    const network = await readProvider.getNetwork();
+    if (Number(network.chainId) !== CHAIN_ID) throw new Error("RPC returned chain ID " + network.chainId + ", expected 97");
     const latestBlock = await readProvider.getBlockNumber();
     // Re-scan a small overlap to tolerate RPC indexing delays; log IDs prevent duplicates.
     let from = Math.max(PAIR_CREATED_BLOCK, lastScannedBlock - 12);
@@ -173,6 +191,7 @@ async function loadCandles(force = false) {
       from = to + 1;
     }
 
+    chartNote.textContent = "Read complete. Found " + cachedTrades.length + " swap event(s). Building candles…";
     cachedTrades.sort((a, b) => a.blockNumber - b.blockNumber || a.logIndex - b.logIndex);
     const uniqueBlocks = [...new Set(cachedTrades.map(trade => trade.blockNumber))];
     await Promise.all(uniqueBlocks.map(async blockNumber => {
@@ -205,7 +224,8 @@ async function loadCandles(force = false) {
     const data = [...candles.values()].sort((a, b) => a.time - b.time);
     // KLineChart handles candlesticks, volume bars, scaling, crosshair and touch gestures.
     // Its v9 data contract uses millisecond timestamps.
-    chart.applyNewData(data.map(candle => ({
+    if (!data.length) chart.applyNewData([]);
+    else chart.applyNewData(data.map(candle => ({
       timestamp: candle.time * 1000,
       open: candle.open,
       high: candle.high,
