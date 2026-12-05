@@ -147,75 +147,82 @@ async function rpc(url, method, params) {
   if (data.error) throw new Error(data.error.message || "RPC error");
   return data.result;
 }
-async function findContractDeploymentBlock(url) {
-  const latestHex = await rpc(url, "eth_blockNumber", []);
-  let low = 0n;
-  let high = BigInt(latestHex);
-  const latestCode = await rpc(url, "eth_getCode", [TESTNET_TOKEN, latestHex]);
-  if (!latestCode || latestCode === "0x") {
-    throw new Error("当前 RPC 节点无法读取测试网 PIPU 合约代码");
+async function getTestnetDeploymentReceipt() {
+  const metadataUrl = "https://sourcify.dev/server/v2/contract/97/" +
+    TESTNET_TOKEN + "?fields=deployment";
+  const response = await fetch(metadataUrl, { cache: "no-store" });
+  if (!response.ok) throw new Error("Sourcify 部署信息查询失败（HTTP " + response.status + "）");
+  const metadata = await response.json();
+  if (String(metadata.chainId) !== "97" ||
+      String(metadata.address || "").toLowerCase() !== TESTNET_TOKEN.toLowerCase()) {
+    throw new Error("Sourcify 返回的测试网合约身份不匹配");
+  }
+  const txHash = metadata.deployment?.transactionHash;
+  if (!txHash || !/^0x[0-9a-fA-F]{64}$/.test(txHash)) {
+    throw new Error("Sourcify 未提供有效的测试网部署交易哈希");
   }
 
-  // Locate the first block containing contract bytecode in O(log N) historical state reads.
-  while (low < high) {
-    const middle = (low + high) / 2n;
-    const code = await rpc(url, "eth_getCode", [TESTNET_TOKEN, "0x" + middle.toString(16)]);
-    if (code && code !== "0x") high = middle;
-    else low = middle + 1n;
-  }
-  return "0x" + low.toString(16);
-}
-
-async function loadRecipients() {
   const errors = [];
   for (const url of TESTNET_RPCS) {
     try {
-      // The five constructor mint events are emitted in the contract-creation block.
-      // Locate that block first instead of issuing an unbounded genesis-to-latest log query.
-      const deploymentBlock = await findContractDeploymentBlock(url);
-      const logs = await rpc(url, "eth_getLogs", [{
-        fromBlock: deploymentBlock,
-        toBlock: deploymentBlock,
-        address: TESTNET_TOKEN,
-        topics: [TRANSFER_TOPIC, ZERO_TOPIC]
-      }]);
-      const decoded = logs.map(log => ({
-        address: ethers.getAddress("0x" + log.topics[2].slice(-40)),
-        amount: BigInt(log.data)
-      })).filter(item => item.amount > 0n);
-      if (decoded.length !== 5) throw new Error("测试网初始铸币事件数量不是 5");
-      decoded.sort((a, b) => a.amount > b.amount ? -1 : a.amount < b.amount ? 1 : 0);
-      for (let i = 0; i < EXPECTED.length; i++) {
-        if (decoded[i].amount !== EXPECTED[i].amount) throw new Error("测试网分配数量与当前合约不匹配");
+      const receipt = await rpc(url, "eth_getTransactionReceipt", [txHash]);
+      if (!receipt) throw new Error("部署交易回执暂不可用");
+      if (receipt.status !== "0x1") throw new Error("测试网部署交易未成功");
+      if (String(receipt.contractAddress || "").toLowerCase() !== TESTNET_TOKEN.toLowerCase()) {
+        throw new Error("部署交易回执中的合约地址不匹配");
       }
-      if (new Set(decoded.map(item => item.address.toLowerCase())).size !== 5) {
-        throw new Error("测试网分配地址存在重复");
-      }
-      recipients = decoded.map(item => item.address);
-      const root = $("recipients");
-      root.replaceChildren();
-      recipients.forEach((address, index) => {
-        const row = document.createElement("div");
-        row.className = "recipient";
-        const label = document.createElement("b");
-        label.textContent = EXPECTED[index].label;
-        const value = document.createElement("span");
-        value.className = "address";
-        value.textContent = address;
-        row.append(label, value);
-        root.append(row);
-      });
-      if (account) {
-        $("deploy").disabled = Boolean(JSON.parse(localStorage.getItem(STORAGE_KEY) || "null")?.tokenAddress);
-        await recoverPendingDeployment();
-      }
-      return;
+      return receipt;
     } catch (error) {
       errors.push(error?.message || String(error));
     }
   }
-  $("recipients").textContent = "无法自动读取测试网分配地址：" + errors.join("；");
-  setStatus("无法验证五个测试网分配地址。RPC 需支持历史 eth_getCode 查询；已阻止部署。", "error");
+  throw new Error("无法读取测试网部署交易回执：" + errors.join("；"));
+}
+
+async function loadRecipients() {
+  try {
+    // Sourcify supplies the deployment transaction hash. Read that single receipt
+    // instead of scanning historical state or issuing an unbounded eth_getLogs query.
+    const receipt = await getTestnetDeploymentReceipt();
+    const logs = receipt.logs.filter(log =>
+      String(log.address).toLowerCase() === TESTNET_TOKEN.toLowerCase() &&
+      log.topics?.[0]?.toLowerCase() === TRANSFER_TOPIC &&
+      log.topics?.[1]?.toLowerCase() === ZERO_TOPIC
+    );
+    const decoded = logs.map(log => ({
+      address: ethers.getAddress("0x" + log.topics[2].slice(-40)),
+      amount: BigInt(log.data)
+    })).filter(item => item.amount > 0n);
+    if (decoded.length !== 5) throw new Error("测试网部署回执中的初始铸币事件数量不是 5");
+    decoded.sort((a, b) => a.amount > b.amount ? -1 : a.amount < b.amount ? 1 : 0);
+    for (let i = 0; i < EXPECTED.length; i++) {
+      if (decoded[i].amount !== EXPECTED[i].amount) throw new Error("测试网分配数量与当前合约不匹配");
+    }
+    if (new Set(decoded.map(item => item.address.toLowerCase())).size !== 5) {
+      throw new Error("测试网分配地址存在重复");
+    }
+    recipients = decoded.map(item => item.address);
+    const root = $("recipients");
+    root.replaceChildren();
+    recipients.forEach((address, index) => {
+      const row = document.createElement("div");
+      row.className = "recipient";
+      const label = document.createElement("b");
+      label.textContent = EXPECTED[index].label;
+      const value = document.createElement("span");
+      value.className = "address";
+      value.textContent = address;
+      row.append(label, value);
+      root.append(row);
+    });
+    if (account) {
+      $("deploy").disabled = Boolean(JSON.parse(localStorage.getItem(STORAGE_KEY) || "null")?.tokenAddress);
+      await recoverPendingDeployment();
+    }
+  } catch (error) {
+    $("recipients").textContent = "无法自动读取测试网分配地址：" + (error?.message || String(error));
+    setStatus("无法验证五个测试网分配地址，已阻止主网部署。", "error");
+  }
 }
 async function ensureMainnet() {
   const chainId = await injected.request({ method: "eth_chainId" });
