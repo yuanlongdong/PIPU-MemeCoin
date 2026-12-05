@@ -4,7 +4,8 @@ import { network } from "hardhat";
 const MAINNET_CONFIRMATION = "I_UNDERSTAND_MAINNET_DEPLOYMENT_IS_IRREVERSIBLE";
 
 async function main() {
-  if (process.env.CONFIRM_MAINNET_DEPLOYMENT !== MAINNET_CONFIRMATION) {
+  const executeDeployment = process.env.PIPU_MAINNET_DEPLOY_EXECUTE === "true";
+  if (executeDeployment && process.env.CONFIRM_MAINNET_DEPLOYMENT !== MAINNET_CONFIRMATION) {
     throw new Error(
       "Mainnet deployment blocked. Set CONFIRM_MAINNET_DEPLOYMENT to the exact documented confirmation only after all readiness checks are complete."
     );
@@ -38,7 +39,25 @@ async function main() {
     throw new Error("Allocation recipient addresses must be distinct");
   }
 
-  const Factory = await ethers.getContractFactory("PIPU");
+  const [deployer] = await ethers.getSigners();
+  if (!deployer) throw new Error("No deployment signer is configured.");
+  const deployerAddress = await deployer.getAddress();
+  const deployerBalance = await ethers.provider.getBalance(deployerAddress);
+
+  console.log("Network:", networkName);
+  console.log("Chain ID:", currentNetwork.chainId.toString());
+  console.log("Deployment signer:", deployerAddress);
+  console.log("Signer BNB balance:", ethers.formatEther(deployerBalance));
+  console.log("Fixed supply:", "24000000 PIPU");
+  console.log("Allocation recipients:", recipients);
+  console.log("Execution mode:", executeDeployment ? "LIVE DEPLOYMENT ENABLED" : "READ-ONLY PREFLIGHT");
+  if (!executeDeployment) {
+    console.log("READ_ONLY_PREFLIGHT_OK — no deployment transaction was sent.");
+    console.log("To deploy later, explicitly set PIPU_MAINNET_DEPLOY_EXECUTE=true and the exact confirmation phrase.");
+    return;
+  }
+
+  const Factory = await ethers.getContractFactory("PIPU", deployer);
   const token = await Factory.deploy(...recipients);
   await token.waitForDeployment();
 
