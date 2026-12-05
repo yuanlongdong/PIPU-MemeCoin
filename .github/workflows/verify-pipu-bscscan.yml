@@ -1,0 +1,39 @@
+name: Verify PIPU mainnet source on BscScan
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pipu-bscscan-verification
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install locked dependencies
+        run: npm ci --include=optional --no-audit --no-fund
+
+      - name: Compile exact production sources
+        run: npx hardhat compile --build-profile production
+
+      - name: Check verification script
+        run: node --check scripts/verify-bscscan.js
+
+      - name: Submit and confirm BscScan verification
+        run: node scripts/verify-bscscan.js
+        env:
+          ETHERSCAN_API_KEY: ${{ secrets.ETHERSCAN_API_KEY }}
