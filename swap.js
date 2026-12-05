@@ -163,6 +163,7 @@ async function executeTrade() {
 }
 modeButtons.forEach(button => button.addEventListener("click", () => {
   mode = button.dataset.mode;
+  $("input-ticker").textContent = mode === "buy" ? "tBNB" : "PIPU";
   modeButtons.forEach(item => item.classList.toggle("active", item === button));
   $("amount-label").textContent = mode === "buy" ? "You pay (tBNB)" : "You sell (PIPU)";
   $("quote-label").textContent = mode === "buy" ? "You receive" : "You receive";
