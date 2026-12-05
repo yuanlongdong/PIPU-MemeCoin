@@ -24,7 +24,7 @@
 - [ ] Review source code and compiler settings.
 - [ ] Run unit tests and verify all expected allocations.
 - [x] Run automated Slither analysis; review the remaining pragma/compiler-version notices.
-- [x] Pin the npm dependency tree and pass `npm audit` with zero reported vulnerabilities.
+- [x] Pin the npm dependency tree and run the dependency audits configured in CI.
 - [ ] Obtain an independent smart-contract audit.
 - [ ] Verify deployment bytecode and constructor arguments.
 - [ ] Confirm all five allocation addresses with their controllers.
@@ -35,13 +35,12 @@
 
 Do not deploy to mainnet based solely on passing CI.
 
-
 ## Automated static-analysis result (2026-12-04)
 
 - Slither completed successfully against 8 contracts with 102 detectors enabled.
 - The workflow is configured to fail on high-severity or higher findings; this run passed that threshold.
 - Slither reported 5 informational results related to Solidity pragma/compiler-version constraints, including broad pragmas in imported OpenZeppelin interfaces. These are not proof of an exploitable defect, but the compiler/dependency policy should be pinned and reviewed.
 - The scan is not an independent audit and does not establish that the token is safe to deploy.
-- The latest Slither run used the committed lockfile, analyzed 8 contracts with 102 detectors, and completed successfully with the workflow threshold set to high. It reported 5 pragma/compiler-version notices, largely from imported OpenZeppelin source constraints.
-- The latest locked dependency audit reported 0 vulnerabilities. The lockfile is committed and CI uses `npm ci` for reproducible installation.
+- The latest locked dependency audit result recorded at the time reported 0 vulnerabilities. The current CI policy separately audits production dependencies with a low-severity threshold and the full dependency tree with a critical-severity threshold. The workflow comment notes a known high-severity advisory in a Hardhat Zod 3 development dependency with no compatible fix at that time; therefore, passing CI must not be described as proof that every development dependency is vulnerability-free.
+- CI installs the committed lockfile with `npm ci` for reproducible dependency resolution.
 - These automated checks reduce known toolchain risk but are not an independent audit.
