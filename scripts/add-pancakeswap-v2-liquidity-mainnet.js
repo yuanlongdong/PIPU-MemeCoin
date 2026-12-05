@@ -284,7 +284,7 @@ async function main() {
   const allowanceAfter = await token.allowance(signerAddress, ROUTER_ADDRESS);
   if (allowanceAfter !== allowanceBefore) {
     try {
-      const restoreAllowanceTx = await token.approve(ROUTER_ADDRESS, allowanceBefore);
+      const restoreAllowanceTx = await tokenWithSigner.approve(ROUTER_ADDRESS, allowanceBefore);
       console.log("Restoring prior router allowance:", restoreAllowanceTx.hash);
       await restoreAllowanceTx.wait();
       console.log("Router allowance restored to its pre-transaction value.");
