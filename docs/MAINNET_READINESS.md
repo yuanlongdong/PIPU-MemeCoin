@@ -69,7 +69,7 @@ No mainnet liquidity script has been executed. The script is not a recommendatio
 
 ## Deployment guard
 
-The `deploy:check:mainnet` command is read-only by default. The `deploy:mainnet` command also remains read-only unless both of these variables are explicitly set:
+The `deploy:check:mainnet` command is read-only by default. It estimates deployment gas using the configured mainnet RPC and requires the deployment signer to hold the estimated cost plus a 20% buffer. The `deploy:mainnet` command also remains read-only unless both of these variables are explicitly set:
 
 ```text
 PIPU_MAINNET_DEPLOY_EXECUTE=true
