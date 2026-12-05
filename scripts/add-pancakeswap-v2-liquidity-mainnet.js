@@ -34,8 +34,9 @@ function required(name) {
 }
 
 async function main() {
-  if (process.env.CONFIRM_MAINNET_POOL_CREATION !== MAINNET_CONFIRMATION) {
-    throw new Error(`Mainnet liquidity blocked. Set CONFIRM_MAINNET_POOL_CREATION exactly to "${MAINNET_CONFIRMATION}" only after reviewing every transaction parameter.`);
+  const executeLiquidity = process.env.PIPU_MAINNET_LIQUIDITY_EXECUTE === "true";
+  if (executeLiquidity && process.env.CONFIRM_MAINNET_POOL_CREATION !== MAINNET_CONFIRMATION) {
+    throw new Error(`Mainnet liquidity execution blocked. Set CONFIRM_MAINNET_POOL_CREATION exactly to "${MAINNET_CONFIRMATION}" only after reviewing every transaction parameter.`);
   }
 
   const { ethers, networkName } = await network.create();
@@ -152,7 +153,12 @@ async function main() {
   console.log("WBNB:", WBNB_ADDRESS);
   console.log("Existing pair:", pairAddress);
   console.log("Slippage protection:", slippageBps, "bps");
-  console.log("No transaction is sent until this script reaches the approval/liquidity section.");
+  console.log("Execution mode:", executeLiquidity ? "LIVE TRANSACTIONS ENABLED" : "READ-ONLY PREFLIGHT");
+  if (!executeLiquidity) {
+    console.log("READ_ONLY_PREFLIGHT_OK — no approval or liquidity transaction was sent.");
+    console.log("To execute later, explicitly set PIPU_MAINNET_LIQUIDITY_EXECUTE=true and the exact confirmation phrase.");
+    return;
+  }
 
   const currentAllowance = await token.allowance(signerAddress, ROUTER_ADDRESS);
   if (currentAllowance < pipuAmount) {
