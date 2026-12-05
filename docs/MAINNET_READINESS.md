@@ -8,10 +8,10 @@
 - Chain ID: 56
 - Fixed supply: 24,000,000 PIPU
 - Solidity: 0.8.24
-- Recipient addresses: reuse the same five recipient addresses configured for testnet
+- Recipient addresses: the same five long-term recipient addresses used on testnet
 - Mainnet contract address: not deployed
 
-The same EVM address can receive allocations independently on testnet and mainnet. Testnet balances, contracts, LP tokens, and BNB do not transfer to mainnet.
+The five recipient addresses are intended to remain the long-term allocation destinations across testnet and mainnet. The same EVM address can receive allocations independently on each chain. Testnet balances, contracts, LP tokens, and BNB do not transfer to mainnet.
 
 ## Allocation recipients
 
@@ -25,17 +25,17 @@ The constructor immediately transfers the fixed initial allocations to these fiv
 | TREASURY_RECIPIENT | 10% | 2,400,000 PIPU |
 | MARKETING_RECIPIENT | 5% | 1,200,000 PIPU |
 
-Use the exact same five recipient addresses as testnet. Verify each address independently before deployment. The deployment script rejects missing, invalid, zero, or duplicate recipient addresses.
+Keep the same five recipient addresses as testnet for mainnet. Verify each address independently before deployment. The deployment script rejects missing, invalid, zero, or duplicate recipient addresses. Since these are long-term allocation destinations, confirm that each wallet's recovery method and custody arrangement are durable before deploying.
 
 ## Required checks before any mainnet transaction
 
 - [ ] Review the complete Solidity source and constructor parameters.
 - [ ] Run `npm ci`, `npm audit`, `npm test`, and `npm run compile` from a clean checkout.
 - [ ] Obtain an independent smart-contract security review. Automated Slither and test results are not an audit.
-- [ ] Decide and document custody controls for treasury, marketing, community, ecosystem, and liquidity allocations. Consider multisig custody.
+- [ ] Decide and document custody controls for treasury, marketing, community, ecosystem, and liquidity allocations. Consider multisig custody for wallets controlled by multiple people or holding substantial funds.
 - [ ] Decide whether any allocation needs vesting. The current token contract does not enforce vesting.
 - [ ] Design and independently verify liquidity provisioning and LP custody/locking. Token deployment does not create a pool or lock LP tokens.
-- [ ] Confirm the five recipient addresses match the intended testnet addresses and are controlled by the intended parties.
+- [ ] Confirm the five recipient addresses match the intended long-term testnet addresses and are controlled by the intended parties.
 - [ ] Confirm the deployer wallet, RPC endpoint, chain ID 56, deployment cost, and recovery plan.
 - [ ] Review the final deployment transaction and constructor arguments before signing.
 - [ ] Prepare source verification and post-deployment balance/supply checks.
