@@ -1,4 +1,5 @@
 import { ethers } from "https://cdn.jsdelivr.net/npm/ethers@6.13.5/+esm";
+import { createChart } from "https://cdn.jsdelivr.net/npm/lightweight-charts@4.2.2/+esm";
 
 const CHAIN_ID = 97;
 const CHAIN_HEX = "0x61";
@@ -36,6 +37,105 @@ let account = "";
 let quoteTimer;
 const readProvider = new ethers.JsonRpcProvider(RPC);
 const readRouter = new ethers.Contract(ROUTER, routerAbi, readProvider);
+
+const PAIR = "0x2172c2ac80ece694f684cbdfa679c74b82307e36";
+const PAIR_CREATED_BLOCK = 146607077;
+const pairInterface = new ethers.Interface([
+  "event Swap(address indexed sender,uint amount0In,uint amount1In,uint amount0Out,uint amount1Out,address indexed to)"
+]);
+const swapTopic = pairInterface.getEvent("Swap").topicHash;
+const chartNode = $("pipu-chart");
+const chartNote = $("chart-note");
+const chartPrice = $("chart-price");
+let chartPeriod = 300;
+let chart;
+let candleSeries;
+let chartLoaded = false;
+if (chartNode) {
+  chart = createChart(chartNode, {
+    width: chartNode.clientWidth || 320,
+    height: chartNode.clientHeight || 280,
+    layout: { background: { color: "#1b0b34" }, textColor: "#cbb5df" },
+    grid: { vertLines: { color: "#35204c" }, horzLines: { color: "#35204c" } },
+    rightPriceScale: { borderColor: "#57317b" },
+    timeScale: { borderColor: "#57317b", timeVisible: true, secondsVisible: false },
+    crosshair: { mode: 0 }
+  });
+  candleSeries = chart.addCandlestickSeries({
+    upColor: "#36c98a", downColor: "#ef647c",
+    borderUpColor: "#36c98a", borderDownColor: "#ef647c",
+    wickUpColor: "#36c98a", wickDownColor: "#ef647c",
+    priceFormat: { type: "price", precision: 10, minMove: 0.0000000001 }
+  });
+  new ResizeObserver(() => chart.applyOptions({ width: chartNode.clientWidth })).observe(chartNode);
+  document.querySelectorAll("[data-period]").forEach(button => button.addEventListener("click", () => {
+    chartPeriod = Number(button.dataset.period);
+    document.querySelectorAll("[data-period]").forEach(item => item.classList.toggle("active", item === button));
+    loadCandles();
+  }));
+}
+async function loadCandles() {
+  if (!chart || !candleSeries) return;
+  try {
+    chartNote.textContent = "Reading real swap events from BNB testnet…";
+    const logs = await readProvider.getLogs({
+      address: PAIR, topics: [swapTopic],
+      fromBlock: PAIR_CREATED_BLOCK, toBlock: "latest"
+    });
+    const blockTimes = new Map();
+    const trades = [];
+    for (const log of logs) {
+      const parsed = pairInterface.parseLog(log);
+      const a0In = parsed.args.amount0In;
+      const a1In = parsed.args.amount1In;
+      const a0Out = parsed.args.amount0Out;
+      const a1Out = parsed.args.amount1Out;
+      let pipuAmount, bnbAmount;
+      if (a0In > 0n && a1Out > 0n) {
+        pipuAmount = Number(ethers.formatUnits(a0In, 18));
+        bnbAmount = Number(ethers.formatUnits(a1Out, 18));
+      } else if (a1In > 0n && a0Out > 0n) {
+        pipuAmount = Number(ethers.formatUnits(a0Out, 18));
+        bnbAmount = Number(ethers.formatUnits(a1In, 18));
+      } else continue;
+      if (!pipuAmount || !bnbAmount) continue;
+      if (!blockTimes.has(log.blockNumber)) {
+        blockTimes.set(log.blockNumber, readProvider.getBlock(log.blockNumber).then(block => Number(block.timestamp)));
+      }
+      trades.push({ log, price: bnbAmount / pipuAmount, volume: bnbAmount });
+    }
+    const candles = new Map();
+    for (const trade of trades) {
+      const timestamp = await blockTimes.get(trade.log.blockNumber);
+      const bucket = Math.floor(timestamp / chartPeriod) * chartPeriod;
+      const current = candles.get(bucket);
+      if (!current) candles.set(bucket, { time: bucket, open: trade.price, high: trade.price, low: trade.price, close: trade.price });
+      else {
+        current.high = Math.max(current.high, trade.price);
+        current.low = Math.min(current.low, trade.price);
+        current.close = trade.price;
+      }
+    }
+    const data = [...candles.values()].sort((a, b) => a.time - b.time);
+    candleSeries.setData(data);
+    if (data.length) {
+      const last = data[data.length - 1];
+      chartPrice.textContent = last.close.toFixed(10) + " tBNB / PIPU";
+      chartNote.textContent = logs.length + " on-chain swap event(s) · " + data.length + " candle(s). No-trade intervals are left blank.";
+      if (!chartLoaded) chart.timeScale().fitContent();
+    } else {
+      chartPrice.textContent = "No trades yet";
+      chartNote.textContent = "Pool exists, but no swaps have been recorded yet. Candles will form after the first buy or sell.";
+    }
+    chartLoaded = true;
+  } catch (error) {
+    chartNote.textContent = "Could not load chart data: " + (error?.shortMessage || error?.message || "RPC error");
+  }
+}
+if (chart) {
+  loadCandles();
+  setInterval(loadCandles, 20000);
+}
 
 function status(message, kind = "") {
   statusBox.textContent = message;
