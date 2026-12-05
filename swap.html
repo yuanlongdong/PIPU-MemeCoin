@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#10051f"><meta name="description" content="Swap PIPU on BNB Smart Chain Testnet.">
+<title>PIPU Swap — Testnet</title><link rel="stylesheet" href="swap.css">
+</head>
+<body><main class="wrap">
+<header class="top"><a class="brand" href="index.html">🐧 PIPU</a><a class="back" href="index.html">← Back to website</a></header>
+<section class="card">
+<div class="eyebrow">PIPU · BNB SMART CHAIN TESTNET</div>
+<h1 class="heading">PIPU Swap</h1>
+<p class="intro">Trade PIPU against test BNB through the deployed PancakeSwap V2 testnet router. Connect your wallet to get started.</p>
+<div class="network"><span class="dot"></span> BNB Smart Chain Testnet · Chain ID 97</div>
+<div class="modes"><button type="button" data-mode="buy" class="active">Buy PIPU</button><button type="button" data-mode="sell">Sell PIPU</button></div>
+<label class="field" id="amount-label" for="amount">You pay (tBNB)</label>
+<div class="amount-row"><input id="amount" type="number" min="0" step="any" inputmode="decimal" placeholder="0.0" autocomplete="off"><span class="ticker" id="input-ticker">tBNB / PIPU</span></div>
+<div class="quote"><small id="quote-label">You receive</small><strong id="quote-output">—</strong><p id="quote-hint">Enter an amount to get a quote.</p></div>
+<div class="settings"><label for="slippage">Slippage tolerance</label><input id="slippage" type="number" min="0.1" max="20" step="0.1" value="1"> <span>%</span></div>
+<div class="actions"><button id="connect" type="button">Connect Wallet</button><button id="trade" class="primary" type="button" disabled>Buy PIPU</button></div>
+<div class="wallet" id="wallet">Wallet not connected</div>
+<div class="status" id="status" aria-live="polite">Connect MetaMask or another injected wallet. All transactions require your confirmation.</div>
+<div class="warning"><b>Testnet only.</b> This pool is very small (10,000 PIPU + 0.01 tBNB). Price impact can be extreme. Use tiny test amounts. Test tokens have no guaranteed monetary value. Never enter your seed phrase or private key on this page.</div>
+<div class="details"><a href="https://testnet.bscscan.com/address/0x2172c2ac80eCE694f684cBdfa679c74B82307e36" target="_blank" rel="noopener">View PIPU/WBNB pool ↗</a><a href="https://testnet.bscscan.com/address/0x9953A02560669C2f057F74D9885e14BD4cA46485" target="_blank" rel="noopener">View PIPU token ↗</a></div>
+</section></main><script type="module" src="swap.js"></script></body></html>
