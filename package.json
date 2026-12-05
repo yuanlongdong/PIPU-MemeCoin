@@ -12,6 +12,7 @@
     "wallets:testnet": "node scripts/generate-testnet-wallets.js",
     "deploy:vesting:testnet": "hardhat run scripts/deploy-airdrop-vesting.js --network bscTestnet",
     "liquidity:add:testnet": "hardhat run scripts/add-pancakeswap-v2-liquidity.js --network bscTestnet",
+    "liquidity:check:mainnet": "hardhat run scripts/add-pancakeswap-v2-liquidity-mainnet.js --build-profile production --network bscMainnet",
     "liquidity:add:mainnet": "hardhat run scripts/add-pancakeswap-v2-liquidity-mainnet.js --build-profile production --network bscMainnet"
   },
   "devDependencies": {
