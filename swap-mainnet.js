@@ -44,7 +44,7 @@ async function ensureMainnet(){
   const chain=await injected.request({method:"eth_chainId"});
   if(chain===CHAIN_HEX)return;
   try{await injected.request({method:"wallet_switchEthereumChain",params:[{chainId:CHAIN_HEX}]});}
-  catch(e){if(e.code!==4902)throw e;await injected.request({method:"wallet_addEthereumChain",params:[{chainId:CHAIN_HEX,chainName:"BNB Smart Chain",nativeCurrency:{name:"BNB",symbol:"BNB",decimals:18},rpcUrls:[RPC],blockExplorerUrls:["https://bscscan.com"]}]);}
+  catch(e){if(e.code!==4902)throw e;await injected.request({method:"wallet_addEthereumChain",params:[{chainId:CHAIN_HEX,chainName:"BNB Smart Chain",nativeCurrency:{name:"BNB",symbol:"BNB",decimals:18},rpcUrls:[RPC],blockExplorerUrls:["https://bscscan.com"]}]});}
 }
 async function validatePool(){
   const pairContract=new ethers.Contract(PAIR,pairAbi,provider);
