@@ -105,3 +105,16 @@ npm run compile
 - Do not use the mainnet chain ID (56) until the implementation, Merkle generator, campaign data, custody plan, and independent security review are complete.
 - Do not describe the airdrop as live or locked until a deployed contract and its on-chain funding and claim rules have been independently verified.
 - The airdrop vesting contract is separate from the PIPU ERC-20 token contract. It does not change the token's fixed 24,000,000 supply.
+
+
+## Testnet deployment workflow
+
+The repository includes a guarded deployment script and a manual GitHub Actions workflow:
+
+- Script: `scripts/deploy-airdrop-vesting.js` (command: `npm run deploy:vesting:testnet`).
+- Workflow: `.github/workflows/deploy-airdrop-vesting-testnet.yml`.
+- The workflow requires the exact confirmation phrase `DEPLOY PIPU VESTING TO BSC TESTNET` and validates the Merkle root, campaign ID, allocation, recovery wallet, chain ID, PIPU token code, symbol, and fixed 24,000,000 supply.
+- It deploys only the vesting contract. It does not transfer PIPU into the vesting contract and does not start claims. After deployment, the campaign must be funded with the exact total allocation and its balance independently verified before claim instructions are published.
+- The workflow uses the existing `PIPU_TESTNET_PRIVATE_KEY` and optional `BSC_TESTNET_RPC_URL` GitHub Actions secrets. Never put private keys in workflow inputs, source files, or this document.
+
+Do not run the workflow with placeholder recipients, a sample Merkle root, or an unconfirmed recovery wallet. Generate and review the campaign Merkle data first.
