@@ -207,8 +207,10 @@ async function main() {
     lpBalanceBefore = await existingPair.balanceOf(lpRecipient);
   }
 
-  const currentAllowance = await token.allowance(signerAddress, ROUTER_ADDRESS);
-  if (currentAllowance < pipuAmount) {
+  // Restore the pre-existing allowance after a successful add-liquidity transaction.
+  // This prevents a reserve-ratio adjustment from leaving newly granted excess approval behind.
+  const allowanceBefore = await token.allowance(signerAddress, ROUTER_ADDRESS);
+  if (allowanceBefore < pipuAmount) {
     const approveTx = await token.approve(ROUTER_ADDRESS, pipuAmount);
     console.log("Approval tx:", approveTx.hash);
     await approveTx.wait();
@@ -221,6 +223,21 @@ async function main() {
   console.log("Add-liquidity tx:", tx.hash);
   const receipt = await tx.wait();
   if (receipt.status !== 1) throw new Error("Liquidity transaction failed.");
+
+  const allowanceAfter = await token.allowance(signerAddress, ROUTER_ADDRESS);
+  if (allowanceAfter !== allowanceBefore) {
+    try {
+      const restoreAllowanceTx = await token.approve(ROUTER_ADDRESS, allowanceBefore);
+      console.log("Restoring prior router allowance:", restoreAllowanceTx.hash);
+      await restoreAllowanceTx.wait();
+      console.log("Router allowance restored to its pre-transaction value.");
+    } catch (allowanceError) {
+      // Liquidity is already on-chain. Report cleanup failure without misreporting
+      // the successful liquidity transaction as failed or encouraging a blind retry.
+      console.warn("WARNING: Liquidity succeeded, but router allowance restoration failed. Check allowance on-chain before taking further action.");
+      console.warn(allowanceError);
+    }
+  }
 
   let finalPairAddress = await factory.getPair(tokenAddress, WBNB_ADDRESS);
   if (finalPairAddress === ethers.ZeroAddress) {
