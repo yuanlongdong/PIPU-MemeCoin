@@ -2,8 +2,8 @@ import { ethers } from "https://cdn.jsdelivr.net/npm/ethers@6.13.5/+esm";
 
 const CHAIN_ID = 97;
 const CHAIN_HEX = "0x61";
-const TOKEN = "0x9953A02560669C2f057F74D9885e14BD4cA46485";
-const ROUTER = "0x9Ac64Cc6e4415144C455BD8E4837Fea55603e5c3";
+const TOKEN = "0x9953a02560669c2f057f74d9885e14bd4ca46485";
+const ROUTER = "0x9ac64cc6e4415144c455bd8e4837fea55603e5c3";
 const WBNB = "0xae13d989dac2f0debff460ac112a837c89baa7cd";
 const RPC = "https://bsc-testnet-dataseed.bnbchain.org";
 const routerAbi = [
