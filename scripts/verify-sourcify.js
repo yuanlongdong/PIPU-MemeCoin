@@ -59,7 +59,7 @@ async function main() {
       selected = info;
       // Hardhat 3 prefixes project-relative source names with "project/" in build-info.
       // Sourcify's contract identifier uses the project-relative source path.
-      const normalizedSourceName = sourceName.replace(/^project\\//, "");
+      const normalizedSourceName = sourceName.startsWith("project/") ? sourceName.slice("project/".length) : sourceName;
       contractIdentifier = `${normalizedSourceName}:PIPU`;
       break;
     }
