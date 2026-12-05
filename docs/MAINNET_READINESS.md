@@ -2,7 +2,7 @@
 
 ## Current status
 
-**Preparation only — no mainnet deployment has been performed.** The mainnet deploy command is added for review, but do not run it until every item below is resolved and explicitly approved.
+**Preparation only — no mainnet deployment or liquidity transaction has been performed.** The mainnet commands are added for review, but do not run them until every launch check is resolved and the launch is explicitly approved.
 
 - Mainnet network: BNB Smart Chain
 - Chain ID: 56
@@ -28,20 +28,43 @@ The constructor immediately transfers the fixed initial allocations to these fiv
 | TREASURY_RECIPIENT | 10% | 2,400,000 PIPU |
 | MARKETING_RECIPIENT | 5% | 1,200,000 PIPU |
 
-Keep the same five recipient addresses as testnet for mainnet. Verify each address independently before deployment. The deployment script rejects missing, invalid, zero, or duplicate recipient addresses. Since these are long-term allocation destinations, confirm that each wallet's recovery method and custody arrangement are durable before deploying.
+Keep the same five recipient addresses as testnet for mainnet. Verify each address independently before deployment. The deployment script rejects missing, invalid, zero, or duplicate recipient addresses.
+
+## PancakeSwap liquidity plan (V2)
+
+The mainnet liquidity script is deliberately separate from the token deployment script. It targets **PancakeSwap V2**, not V3 or Infinity. The configured BNB Smart Chain V2 endpoints are:
+
+| Contract | Address |
+| --- | --- |
+| V2 Router | `0x10ED43C718714eb63d5aA57B78B54704E256024E` |
+| V2 Factory | `0xcA143Ce32Fe78f1f7019d7d551a6402fC5350c73` |
+| WBNB | `0xbb4CdB9CBd36B01bD1cBaEBF2De08d9173bc095c` |
+
+The V2 addresses are cross-checked against public PancakeSwap V2 integration references and BNB ecosystem references. Before any real transaction, the script additionally checks on-chain bytecode, router `factory()`, router `WETH()`, PIPU symbol/decimals/supply, chain ID, and pair token identities. Reference: https://github.com/0xfnzero/pancakeswap-sdk
+
+The script requires all of the following:
+- `PIPU_MAINNET_TOKEN_ADDRESS`: the actual deployed PIPU mainnet contract; it has no testnet fallback.
+- `PIPU_MAINNET_LIQUIDITY_PRIVATE_KEY`: a protected secret for the wallet that holds the PIPU being contributed. Do not put it in source control or workflow inputs.
+- `PIPU_MAINNET_LIQUIDITY_AMOUNT` and `BNB_MAINNET_LIQUIDITY_AMOUNT`: amounts chosen after deciding the initial pool ratio.
+- `CONFIRM_MAINNET_POOL_CREATION=CREATE PIPU/BNB POOL ON BSC MAINNET`.
+- Optional `PIPU_MAINNET_LP_RECIPIENT`; if omitted, LP tokens go to the liquidity signer.
+
+For a new pool, the contributed PIPU/BNB ratio establishes the initial pool price. For an existing pool, the requested amounts must be compatible with its reserve ratio or the minimum-amount checks will revert. The script does not lock or burn LP tokens. The LP recipient controls the resulting liquidity position and must be deliberately selected.
+
+No mainnet liquidity script has been executed. The script is not a recommendation for the initial price or liquidity size.
 
 ## Required checks before any mainnet transaction
 
 - [ ] Review the complete Solidity source and constructor parameters.
 - [ ] Run `npm ci`, `npm audit`, `npm test`, and `npm run compile` from a clean checkout.
 - [ ] Obtain an independent smart-contract security review. Automated Slither and test results are not an audit.
-- [ ] Decide and document custody controls for treasury, marketing, community, ecosystem, and liquidity allocations. Consider multisig custody for wallets controlled by multiple people or holding substantial funds.
-- [ ] Decide whether any allocation needs vesting. The current token contract does not enforce vesting.
-- [ ] Design and independently verify liquidity provisioning and LP custody/locking. Token deployment does not create a pool or lock LP tokens.
-- [ ] Confirm the five recipient addresses match the intended long-term testnet addresses and are controlled by the intended parties.
+- [ ] Confirm the five recipient addresses match the intended long-term testnet addresses.
+- [ ] Decide and document whether any allocation needs vesting. The current token contract does not enforce vesting.
+- [ ] Decide how LP tokens will be held or locked; the current script sends LP tokens to the configured recipient and does not lock them.
 - [ ] Confirm the deployer wallet, RPC endpoint, chain ID 56, deployment cost, and recovery plan.
 - [ ] Review the final deployment transaction and constructor arguments before signing.
-- [ ] Prepare source verification and post-deployment balance/supply checks.
+- [ ] After deployment, verify source code and independently check total supply and all five balances.
+- [ ] Before liquidity, independently verify token address, liquidity signer balance, contribution amounts, initial price, LP recipient, and gas reserve.
 
 ## Deployment guard
 
@@ -51,6 +74,12 @@ The separate `deploy:mainnet` command checks chain ID 56 and requires:
 CONFIRM_MAINNET_DEPLOYMENT=I_UNDERSTAND_MAINNET_DEPLOYMENT_IS_IRREVERSIBLE
 ```
 
-This guard is a deliberate friction mechanism, not a substitute for review. Do not set the confirmation value or run the command until all checklist items are complete and the launch has been explicitly approved.
+The separate `liquidity:add:mainnet` command checks chain ID 56 and requires:
 
-The mainnet script does not create liquidity, lock tokens, provide vesting, or establish multisig custody.
+```text
+CONFIRM_MAINNET_POOL_CREATION=CREATE PIPU/BNB POOL ON BSC MAINNET
+```
+
+These guards add friction; they are not substitutes for review. Do not set either confirmation value or run either command until all checks are complete and the launch has been explicitly approved.
+
+Token deployment does not create liquidity. Liquidity creation does not lock LP tokens. Neither script provides vesting or multisig custody.
