@@ -57,7 +57,7 @@ async function main() {
 
   const pipuAmountText = required("PIPU_LIQUIDITY_AMOUNT");
   const tbnbAmountText = required("TBNB_LIQUIDITY_AMOUNT");
-  if (!/^\\d+(\\.\\d{1,18})?$/.test(pipuAmountText) || !/^\\d+(\\.\\d{1,18})?$/.test(tbnbAmountText)) {
+  if (!/^\d+(\.\d{1,18})?$/.test(pipuAmountText) || !/^\d+(\.\d{1,18})?$/.test(tbnbAmountText)) {
     throw new Error("Liquidity amounts must be positive decimal numbers with at most 18 decimal places.");
   }
 
