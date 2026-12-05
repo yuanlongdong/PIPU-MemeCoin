@@ -6,10 +6,13 @@
 
 - Mainnet network: BNB Smart Chain
 - Chain ID: 56
+- Official public RPC default: `https://bsc-dataseed.bnbchain.org` (override via `BSC_MAINNET_RPC_URL` when using a trusted provider)
 - Fixed supply: 24,000,000 PIPU
 - Solidity: 0.8.24
 - Recipient addresses: the same five long-term recipient addresses used on testnet
 - Mainnet contract address: not deployed
+
+The mainnet RPC URL and chain ID match BNB Chain's published network documentation: https://docs.bnbchain.org/bnb-smart-chain/developers/json_rpc/json-rpc-endpoint/
 
 The five recipient addresses are intended to remain the long-term allocation destinations across testnet and mainnet. The same EVM address can receive allocations independently on each chain. Testnet balances, contracts, LP tokens, and BNB do not transfer to mainnet.
 
