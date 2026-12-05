@@ -39,6 +39,7 @@ jobs:
           node --check scripts/deploy-airdrop-vesting.js
           node --check scripts/generate-airdrop-merkle.js
           node --check scripts/add-pancakeswap-v2-liquidity.js
+          node --check scripts/add-pancakeswap-v2-liquidity-mainnet.js
           node --check swap.js
       - name: Enforce English-only website copy
         run: |
