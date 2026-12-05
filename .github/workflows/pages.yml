@@ -6,6 +6,9 @@ on:
     paths:
       - 'index.html'
       - 'style.css'
+      - 'swap.html'
+      - 'swap.css'
+      - 'swap.js'
       - '.nojekyll'
       - 'website/**'
       - '.github/workflows/pages.yml'
