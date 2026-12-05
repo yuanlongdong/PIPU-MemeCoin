@@ -1,0 +1,24 @@
+name: Verify PIPU Testnet Liquidity Transaction
+
+on:
+  push:
+    paths:
+      - ".github/workflows/trigger-pipu-liquidity-verify"
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --include=optional --no-audit --no-fund
+      - name: Verify existing transaction (read only)
+        env:
+          LIQUIDITY_TX_HASH: "0xc0420af2b1367442d1fbc92abffe3563f913e34e92614839e96290ac3da9db1d"
+        run: npx hardhat run scripts/verify-pipu-liquidity.js --network bscTestnet
