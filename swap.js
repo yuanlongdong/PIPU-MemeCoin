@@ -51,6 +51,11 @@ let chartPeriod = 300;
 let chart;
 let candleSeries;
 let chartLoaded = false;
+let chartLoading = false;
+let lastScannedBlock = PAIR_CREATED_BLOCK - 1;
+const cachedTrades = [];
+const blockTimes = new Map();
+let volumeSeries;
 if (chartNode) {
   chart = createChart(chartNode, {
     width: chartNode.clientWidth || 320,
@@ -67,6 +72,17 @@ if (chartNode) {
     wickUpColor: "#36c98a", wickDownColor: "#ef647c",
     priceFormat: { type: "price", precision: 10, minMove: 0.0000000001 }
   });
+  volumeSeries = chart.addHistogramSeries({
+    priceFormat: { type: "volume" },
+    priceScaleId: "volume",
+    color: "#36c98a",
+    priceLineVisible: false,
+    lastValueVisible: false
+  });
+  chart.priceScale("volume").applyOptions({
+    scaleMargins: { top: 0.82, bottom: 0 },
+    borderVisible: false
+  });
   new ResizeObserver(() => chart.applyOptions({ width: chartNode.clientWidth })).observe(chartNode);
   document.querySelectorAll("[data-period]").forEach(button => button.addEventListener("click", () => {
     chartPeriod = Number(button.dataset.period);
@@ -74,67 +90,117 @@ if (chartNode) {
     loadCandles();
   }));
 }
-async function loadCandles() {
-  if (!chart || !candleSeries) return;
+async function loadCandles(force = false) {
+  if (!chart || !candleSeries || chartLoading) return;
+  chartLoading = true;
   try {
-    chartNote.textContent = "Reading real swap events from BNB testnet…";
-    const logs = await readProvider.getLogs({
-      address: PAIR, topics: [swapTopic],
-      fromBlock: PAIR_CREATED_BLOCK, toBlock: "latest"
-    });
-    const blockTimes = new Map();
-    const trades = [];
-    for (const log of logs) {
-      const parsed = pairInterface.parseLog(log);
-      const a0In = parsed.args.amount0In;
-      const a1In = parsed.args.amount1In;
-      const a0Out = parsed.args.amount0Out;
-      const a1Out = parsed.args.amount1Out;
-      let pipuAmount, bnbAmount;
-      if (a0In > 0n && a1Out > 0n) {
-        pipuAmount = Number(ethers.formatUnits(a0In, 18));
-        bnbAmount = Number(ethers.formatUnits(a1Out, 18));
-      } else if (a1In > 0n && a0Out > 0n) {
-        pipuAmount = Number(ethers.formatUnits(a0Out, 18));
-        bnbAmount = Number(ethers.formatUnits(a1In, 18));
-      } else continue;
-      if (!pipuAmount || !bnbAmount) continue;
-      if (!blockTimes.has(log.blockNumber)) {
-        blockTimes.set(log.blockNumber, readProvider.getBlock(log.blockNumber).then(block => Number(block.timestamp)));
+    const latestBlock = await readProvider.getBlockNumber();
+    const firstBlock = lastScannedBlock + 1;
+    const chunkSize = 1500;
+    let scannedThrough = lastScannedBlock;
+    for (let from = firstBlock; from <= latestBlock; from += chunkSize) {
+      const to = Math.min(from + chunkSize - 1, latestBlock);
+      chartNote.textContent = "Reading on-chain swaps · blocks " + from.toLocaleString() + "–" + to.toLocaleString() + "…";
+      const logs = await readProvider.getLogs({
+        address: PAIR,
+        topics: [swapTopic],
+        fromBlock: from,
+        toBlock: to
+      });
+      for (const log of logs) {
+        const parsed = pairInterface.parseLog(log);
+        const a0In = parsed.args.amount0In;
+        const a1In = parsed.args.amount1In;
+        const a0Out = parsed.args.amount0Out;
+        const a1Out = parsed.args.amount1Out;
+        let pipuAmount, bnbAmount, side;
+        // Pair token0 is PIPU and token1 is WBNB.
+        if (a0In > 0n && a1Out > 0n) {
+          pipuAmount = Number(ethers.formatUnits(a0In, 18));
+          bnbAmount = Number(ethers.formatUnits(a1Out, 18));
+          side = "sell";
+        } else if (a1In > 0n && a0Out > 0n) {
+          pipuAmount = Number(ethers.formatUnits(a0Out, 18));
+          bnbAmount = Number(ethers.formatUnits(a1In, 18));
+          side = "buy";
+        } else continue;
+        if (!Number.isFinite(pipuAmount) || !Number.isFinite(bnbAmount) || pipuAmount <= 0 || bnbAmount <= 0) continue;
+        cachedTrades.push({
+          blockNumber: log.blockNumber,
+          logIndex: log.index ?? 0,
+          price: bnbAmount / pipuAmount,
+          pipuVolume: pipuAmount,
+          side,
+          txHash: log.transactionHash
+        });
       }
-      trades.push({ log, price: bnbAmount / pipuAmount, volume: bnbAmount });
+      scannedThrough = to;
+      lastScannedBlock = to;
     }
+
+    cachedTrades.sort((a, b) => a.blockNumber - b.blockNumber || a.logIndex - b.logIndex);
+    const uniqueBlocks = [...new Set(cachedTrades.map(trade => trade.blockNumber))];
+    await Promise.all(uniqueBlocks.map(async blockNumber => {
+      if (!blockTimes.has(blockNumber)) {
+        blockTimes.set(blockNumber, readProvider.getBlock(blockNumber).then(block => {
+          if (!block) throw new Error("Missing block timestamp for block " + blockNumber);
+          return Number(block.timestamp);
+        }));
+      }
+    }));
+
     const candles = new Map();
-    for (const trade of trades) {
-      const timestamp = await blockTimes.get(trade.log.blockNumber);
+    for (const trade of cachedTrades) {
+      const timestamp = await blockTimes.get(trade.blockNumber);
       const bucket = Math.floor(timestamp / chartPeriod) * chartPeriod;
       const current = candles.get(bucket);
-      if (!current) candles.set(bucket, { time: bucket, open: trade.price, high: trade.price, low: trade.price, close: trade.price });
-      else {
+      if (!current) {
+        candles.set(bucket, {
+          time: bucket, open: trade.price, high: trade.price,
+          low: trade.price, close: trade.price, volume: trade.pipuVolume
+        });
+      } else {
         current.high = Math.max(current.high, trade.price);
         current.low = Math.min(current.low, trade.price);
         current.close = trade.price;
+        current.volume += trade.pipuVolume;
       }
     }
+
     const data = [...candles.values()].sort((a, b) => a.time - b.time);
-    candleSeries.setData(data);
+    candleSeries.setData(data.map(({ volume, ...candle }) => candle));
+    volumeSeries.setData(data.map(candle => ({
+      time: candle.time,
+      value: candle.volume,
+      color: candle.close >= candle.open ? "rgba(54,201,138,0.48)" : "rgba(239,100,124,0.48)"
+    })));
+
     if (data.length) {
       const last = data[data.length - 1];
       chartPrice.textContent = last.close.toFixed(10) + " tBNB / PIPU";
-      chartNote.textContent = logs.length + " on-chain swap event(s) · " + data.length + " candle(s). No-trade intervals are left blank.";
+      chartNote.textContent = cachedTrades.length + " real on-chain swap(s) · " + data.length +
+        " candle(s) · volume shown in PIPU. Scanned through block " +
+        Math.max(scannedThrough, lastScannedBlock).toLocaleString() + ".";
       if (!chartLoaded) chart.timeScale().fitContent();
     } else {
       chartPrice.textContent = "No trades yet";
-      chartNote.textContent = "Pool exists, but no swaps have been recorded yet. Candles will form after the first buy or sell.";
+      chartNote.textContent = "No Swap events found for this pool through block " +
+        lastScannedBlock.toLocaleString() + ". A candle is created only after a confirmed buy or sell.";
     }
     chartLoaded = true;
   } catch (error) {
-    chartNote.textContent = "Could not load chart data: " + (error?.shortMessage || error?.message || "RPC error");
+    chartNote.textContent = "Chart data error: " + (error?.shortMessage || error?.message || "RPC error") +
+      ". Scanned through block " + lastScannedBlock.toLocaleString() + ".";
+  } finally {
+    chartLoading = false;
   }
 }
 if (chart) {
   loadCandles();
-  setInterval(loadCandles, 20000);
+  setInterval(() => loadCandles(), 15000);
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden) loadCandles(true);
+  });
 }
 
 function status(message, kind = "") {
@@ -246,6 +312,8 @@ async function executeTrade() {
     }
     status("Transaction submitted: " + tx.hash, "pending");
     await tx.wait();
+    status("Swap confirmed! Updating the on-chain price chart…", "success");
+    await loadCandles(true);
     status("Swap confirmed! View transaction on BscScan.", "success");
     const link = document.createElement("a");
     link.href = "https://testnet.bscscan.com/tx/" + tx.hash;
