@@ -116,8 +116,9 @@ async function recoverPendingDeployment() {
   const receipt = await provider.getTransactionReceipt(saved.deployTx);
   if (!receipt) return;
   if (receipt.status !== 1) {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...saved, status: "failed" }));
-    setResult("deployment-result", "部署交易失败。请先在 BscScan 核对回执，再决定是否重新部署。", "error");
+    localStorage.removeItem(STORAGE_KEY);
+    $("deploy").disabled = false;
+    setResult("deployment-result", "部署交易已明确失败（回执 status 0），可以重新核对参数后再次尝试。", "error");
     return;
   }
   const code = await provider.getCode(saved.tokenAddress);
