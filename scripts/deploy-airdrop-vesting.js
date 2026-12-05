@@ -33,14 +33,14 @@ async function main() {
       ethers.getAddress(recoveryWalletInput) === ethers.ZeroAddress) {
     throw new Error("AIRDROP_RECOVERY_WALLET is invalid");
   }
-  if (!/^(0|[1-9][0-9]*)(\\.[0-9]{1,18})?$/.test(totalAllocationInput) ||
-      Number(totalAllocationInput) <= 0) {
+  if (!/^(0|[1-9][0-9]*)(\.[0-9]{1,18})?$/.test(totalAllocationInput)) {
     throw new Error("AIRDROP_TOTAL_ALLOCATION must be a positive PIPU amount with at most 18 decimals");
   }
 
   const tokenAddress = ethers.getAddress(tokenAddressInput);
   const recoveryWallet = ethers.getAddress(recoveryWalletInput);
   const totalAllocation = ethers.parseUnits(totalAllocationInput, 18);
+  if (totalAllocation === 0n) throw new Error("AIRDROP_TOTAL_ALLOCATION must be greater than zero");
   const tokenCode = await ethers.provider.getCode(tokenAddress);
   if (tokenCode === "0x") throw new Error("No contract code found at PIPU_TOKEN_ADDRESS");
 
