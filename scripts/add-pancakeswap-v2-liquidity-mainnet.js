@@ -44,7 +44,10 @@ async function main() {
     throw new Error(`Refusing to run outside BNB Smart Chain mainnet (chainId 56). Actual chainId: ${chain.chainId}`);
   }
 
-  const rawKey = required("PIPU_MAINNET_LIQUIDITY_PRIVATE_KEY").replace(/^0X/, "0x");
+  const keyInput = required("PIPU_MAINNET_LIQUIDITY_PRIVATE_KEY");
+  const rawKey = /^[0-9a-fA-F]{64}$/.test(keyInput)
+    ? `0x${keyInput}`
+    : keyInput.replace(/^0X/, "0x");
   if (!/^0x[0-9a-fA-F]{64}$/.test(rawKey)) {
     throw new Error("PIPU_MAINNET_LIQUIDITY_PRIVATE_KEY must be a 32-byte hex private key.");
   }
