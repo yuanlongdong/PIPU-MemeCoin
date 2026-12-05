@@ -1,5 +1,6 @@
 import "dotenv/config";
 import { network } from "hardhat";
+import { validateDistinctRecipients } from "./mainnet-validation.js";
 
 const MAINNET_CONFIRMATION = "I_UNDERSTAND_MAINNET_DEPLOYMENT_IS_IRREVERSIBLE";
 
@@ -27,17 +28,11 @@ async function main() {
     );
   }
 
-  const recipients = keys.map((key) => {
-    const value = process.env[key]?.trim();
-    if (!value || !ethers.isAddress(value) || value.toLowerCase() === ethers.ZeroAddress.toLowerCase()) {
-      throw new Error(`Missing or invalid environment variable: ${key}`);
-    }
-    return ethers.getAddress(value);
-  });
-
-  if (new Set(recipients.map((address) => address.toLowerCase())).size !== recipients.length) {
-    throw new Error("Allocation recipient addresses must be distinct");
-  }
+  const recipients = validateDistinctRecipients(
+    ethers,
+    keys.map((key) => process.env[key]),
+    keys
+  );
 
   const [deployer] = await ethers.getSigners();
   if (!deployer) throw new Error("No deployment signer is configured.");
