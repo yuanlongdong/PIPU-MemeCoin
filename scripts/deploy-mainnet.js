@@ -82,9 +82,18 @@ async function main() {
   await token.waitForDeployment();
 
   const address = await token.getAddress();
+  const deploymentTx = token.deploymentTransaction();
+  const receipt = deploymentTx ? await deploymentTx.wait() : null;
+
+  // Print recovery identifiers before post-deployment checks. If an RPC read or
+  // an allocation assertion fails, the deployed contract can still be located.
+  console.log("PIPU deployed to:", address);
+  console.log("Deployment transaction:", deploymentTx?.hash ?? "unavailable");
+  console.log("Deployment block:", receipt?.blockNumber ?? "unavailable");
+
   const supply = await token.totalSupply();
   if (supply !== ethers.parseEther("24000000")) {
-    throw new Error("Post-deployment supply verification failed");
+    throw new Error(`Post-deployment supply verification failed for ${address}`);
   }
 
   const expectedAllocations = [
@@ -98,11 +107,10 @@ async function main() {
     const actual = await token.balanceOf(recipients[i]);
     const expected = ethers.parseEther(expectedAllocations[i]);
     if (actual !== expected) {
-      throw new Error(`Allocation verification failed for recipient ${i + 1}`);
+      throw new Error(`Allocation verification failed for recipient ${i + 1} at deployed contract ${address}`);
     }
   }
 
-  console.log("PIPU deployed to:", address);
   console.log("Network:", networkName);
   console.log("Chain ID:", currentNetwork.chainId.toString());
   console.log("Total supply:", ethers.formatEther(supply));
