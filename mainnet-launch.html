@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#10051f">
+<link rel="icon" type="image/webp" href="assets/pipu-mascot.webp">
+<meta name="description" content="PIPU BNB Smart Chain mainnet deployment and PancakeSwap V2 liquidity setup.">
+<title>PIPU Mainnet Launch</title>
+<style>
+:root{color-scheme:dark;--bg:#10051f;--panel:#1b1030;--line:#3b2a57;--text:#f5efff;--muted:#b7a8cb;--gold:#f4c66b;--green:#67dfa0;--red:#ff8b91}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% -20%,#39215d 0,transparent 55%),var(--bg);color:var(--text);font:16px/1.6 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{width:min(760px,calc(100% - 28px));margin:36px auto 64px}.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:22px}.brand{font-weight:900;letter-spacing:3px;color:var(--gold);text-decoration:none}.back{color:var(--muted);text-decoration:none;font-size:14px}
+h1{font-size:clamp(28px,6vw,42px);line-height:1.15;margin:8px 0}.lead{color:var(--muted);margin:10px 0 22px}.card{background:linear-gradient(145deg,#211538,#171027);border:1px solid var(--line);border-radius:18px;padding:22px;margin:16px 0;box-shadow:0 18px 55px #0004}
+.eyebrow{color:var(--gold);font-size:11px;font-weight:800;letter-spacing:2px}.step{display:flex;gap:12px;align-items:center;margin-bottom:12px}.num{display:grid;place-items:center;width:30px;height:30px;border-radius:9px;background:#392651;color:var(--gold);font-weight:800}.step h2{font-size:18px;margin:0}
+button{border:0;border-radius:10px;padding:12px 16px;font-weight:800;background:var(--gold);color:#24152f;cursor:pointer}button:disabled{opacity:.45;cursor:not-allowed}.secondary{background:#342449;color:var(--text);border:1px solid #60487e}.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.wallet,.status{overflow-wrap:anywhere;color:var(--muted);font-size:14px;margin-top:12px}.status{padding:12px;border-radius:10px;background:#110b1d;border:1px solid #342449;min-height:48px}.status[data-kind=success]{color:var(--green)}.status[data-kind=error]{color:var(--red)}.status a{color:var(--gold)}
+.recipient{display:grid;grid-template-columns:130px 1fr;gap:10px;padding:10px 0;border-bottom:1px solid #392b4b;font-size:13px}.recipient:last-child{border:0}.recipient b{color:var(--gold)}.address{overflow-wrap:anywhere;color:#e4d9f2;font-family:ui-monospace,monospace}
+.metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.metric{padding:12px;border:1px solid #3b2a57;border-radius:10px}.metric small{display:block;color:var(--muted)}.metric strong{font-size:18px;color:var(--gold)}
+.warning{border-left:3px solid var(--gold);padding:10px 13px;background:#2a1c2b;color:#e8d9bd;border-radius:0 9px 9px 0;font-size:13px}.fine{color:var(--muted);font-size:12px}.link{color:var(--gold)}footer{text-align:center;color:var(--muted);font-size:12px;margin-top:24px}
+@media(max-width:520px){.card{padding:17px}.recipient{grid-template-columns:1fr;gap:2px}.metrics{grid-template-columns:1fr}}
+</style>
+</head>
+<body><main>
+<header class="top"><a class="brand" href="index.html">PIPU</a><a class="back" href="index.html">返回官网 ←</a></header>
+<p class="eyebrow">BNB SMART CHAIN · MAINNET</p>
+<h1>PIPU 主网上线工具</h1>
+<p class="lead">连接 MetaMask，按顺序部署固定供应量合约，并创建 PancakeSwap V2 的 PIPU/BNB 流动性池。每笔交易都由钱包单独确认。</p>
+
+<section class="card">
+<div class="step"><span class="num">1</span><h2>连接钱包与网络</h2></div>
+<div class="row"><button id="connect">连接 MetaMask</button><button id="refresh" class="secondary">刷新状态</button></div>
+<div class="wallet" id="wallet">尚未连接钱包</div>
+<div class="metrics"><div class="metric"><small>当前 BNB 余额</small><strong id="bnb-balance">—</strong></div><div class="metric"><small>保留余额底线</small><strong>0.0125 BNB</strong></div></div>
+<div class="status" id="status" aria-live="polite">请在 MetaMask 内置浏览器打开此页面。页面不会索取或读取私钥、助记词。</div>
+</section>
+
+<section class="card">
+<div class="step"><span class="num">2</span><h2>核对五个长期分配地址</h2></div>
+<p class="fine">地址从已部署的 BSC 测试网 PIPU 合约初始铸币事件读取，并按合约分配数量匹配。主网部署前会再次检查地址有效、互不重复。</p>
+<div id="recipients"><p class="fine">正在读取测试网分配记录…</p></div>
+</section>
+
+<section class="card">
+<div class="step"><span class="num">3</span><h2>部署主网 PIPU 合约</h2></div>
+<div class="metrics"><div class="metric"><small>固定总量</small><strong>24,000,000 PIPU</strong></div><div class="metric"><small>网络</small><strong>BSC · Chain ID 56</strong></div></div>
+<p class="fine">部署前估算 Gas，并要求部署后仍保留至少 0.0125 BNB。部署不可撤销；合约不含增发、税费、黑名单或暂停功能。</p>
+<div class="row"><button id="deploy" disabled>确认并部署 PIPU</button></div>
+<div id="deployment-result" class="status">尚未部署</div>
+</section>
+
+<section class="card">
+<div class="step"><span class="num">4</span><h2>创建 PancakeSwap V2 流动性</h2></div>
+<div class="metrics"><div class="metric"><small>计划投入</small><strong>0.0015 BNB</strong></div><div class="metric"><small>计划投入</small><strong>750 PIPU</strong></div><div class="metric"><small>目标初始价格</small><strong>0.000002 BNB / PIPU</strong></div><div class="metric"><small>滑点保护</small><strong>0.5%</strong></div></div>
+<p class="fine">LP 代币将发给执行建池的钱包，不会自动锁仓或销毁。若该钱包没有至少 750 PIPU，页面会阻止建池。</p>
+<div class="row"><button id="liquidity" disabled>授权并添加流动性</button></div>
+<div id="liquidity-result" class="status">部署合约后可继续。可刷新页面恢复已记录的合约地址。</div>
+</section>
+
+<div class="warning"><b>交易提醒：</b>主网交易真实消耗 BNB。页面会校验 Chain ID、合约供应量、分配余额、PancakeSwap V2 Router/Factory/WBNB 地址及预估 Gas。若余额不足以支付计划投入、Gas 和 0.0125 BNB 保留余额，会停止执行。不要在钱包弹窗中签署与页面显示不一致的交易。</div>
+<p class="fine">本工具只发起由 MetaMask 确认的交易。部署与建池是两笔独立流程；部署成功不代表流动性已添加。LP 不锁仓，LP 持有人可按协议规则移除流动性。</p>
+<footer>PIPU · Mainnet Launch Utility</footer>
+</main><script type="module" src="mainnet-launch.js"></script></body></html>
