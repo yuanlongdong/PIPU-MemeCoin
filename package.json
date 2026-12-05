@@ -9,7 +9,8 @@
     "test": "hardhat test",
     "deploy:testnet": "hardhat run scripts/deploy.js --network bscTestnet",
     "wallets:testnet": "node scripts/generate-testnet-wallets.js",
-    "deploy:vesting:testnet": "hardhat run scripts/deploy-airdrop-vesting.js --network bscTestnet"
+    "deploy:vesting:testnet": "hardhat run scripts/deploy-airdrop-vesting.js --network bscTestnet",
+    "liquidity:add:testnet": "hardhat run scripts/add-pancakeswap-v2-liquidity.js --network bscTestnet"
   },
   "devDependencies": {
     "@nomicfoundation/hardhat-toolbox-mocha-ethers": "4.0.0",
