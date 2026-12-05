@@ -1,0 +1,220 @@
+import "dotenv/config";
+import { network } from "hardhat";
+
+const MAINNET_CONFIRMATION = "CREATE PIPU/BNB POOL ON BSC MAINNET";
+const ROUTER_ADDRESS = "0x10ED43C718714eb63d5aA57B78B54704E256024E";
+const FACTORY_ADDRESS = "0xcA143Ce32Fe78f1f7019d7d551a6402fC5350c73";
+const WBNB_ADDRESS = "0xbb4CdB9CBd36B01bD1cBaEBF2De08d9173bc095c";
+
+const ERC20_ABI = [
+  "function symbol() view returns (string)",
+  "function decimals() view returns (uint8)",
+  "function totalSupply() view returns (uint256)",
+  "function balanceOf(address) view returns (uint256)",
+  "function allowance(address,address) view returns (uint256)",
+  "function approve(address,uint256) returns (bool)"
+];
+const ROUTER_ABI = [
+  "function factory() view returns (address)",
+  "function WETH() view returns (address)",
+  "function addLiquidityETH(address,uint256,uint256,uint256,address,uint256) payable returns (uint256,uint256,uint256)"
+];
+const FACTORY_ABI = ["function getPair(address,address) view returns (address)"];
+const PAIR_ABI = [
+  "function token0() view returns (address)",
+  "function token1() view returns (address)",
+  "function getReserves() view returns (uint112,uint112,uint32)",
+  "function balanceOf(address) view returns (uint256)"
+];
+
+function required(name) {
+  const value = process.env[name]?.trim();
+  if (!value) throw new Error(`Missing environment variable: ${name}`);
+  return value;
+}
+
+async function main() {
+  if (process.env.CONFIRM_MAINNET_POOL_CREATION !== MAINNET_CONFIRMATION) {
+    throw new Error(`Mainnet liquidity blocked. Set CONFIRM_MAINNET_POOL_CREATION exactly to "${MAINNET_CONFIRMATION}" only after reviewing every transaction parameter.`);
+  }
+
+  const { ethers, networkName } = await network.create();
+  const chain = await ethers.provider.getNetwork();
+  if (chain.chainId !== 56n) {
+    throw new Error(`Refusing to run outside BNB Smart Chain mainnet (chainId 56). Actual chainId: ${chain.chainId}`);
+  }
+
+  const rawKey = required("PIPU_MAINNET_LIQUIDITY_PRIVATE_KEY").replace(/^0X/, "0x");
+  if (!/^0x[0-9a-fA-F]{64}$/.test(rawKey)) {
+    throw new Error("PIPU_MAINNET_LIQUIDITY_PRIVATE_KEY must be a 32-byte hex private key.");
+  }
+  const signer = new ethers.Wallet(rawKey, ethers.provider);
+  const signerAddress = await signer.getAddress();
+
+  const tokenAddressRaw = required("PIPU_MAINNET_TOKEN_ADDRESS");
+  if (!ethers.isAddress(tokenAddressRaw) || tokenAddressRaw.toLowerCase() === ethers.ZeroAddress.toLowerCase()) {
+    throw new Error("PIPU_MAINNET_TOKEN_ADDRESS must be a valid nonzero contract address.");
+  }
+  const tokenAddress = ethers.getAddress(tokenAddressRaw);
+
+  const lpRecipientRaw = process.env.PIPU_MAINNET_LP_RECIPIENT?.trim() || signerAddress;
+  if (!ethers.isAddress(lpRecipientRaw) || lpRecipientRaw.toLowerCase() === ethers.ZeroAddress.toLowerCase()) {
+    throw new Error("PIPU_MAINNET_LP_RECIPIENT must be a valid nonzero address.");
+  }
+  const lpRecipient = ethers.getAddress(lpRecipientRaw);
+
+  const pipuAmountText = required("PIPU_MAINNET_LIQUIDITY_AMOUNT");
+  const bnbAmountText = required("BNB_MAINNET_LIQUIDITY_AMOUNT");
+  if (!/^\d+(\.\d{1,18})?$/.test(pipuAmountText) || !/^\d+(\.\d{1,18})?$/.test(bnbAmountText)) {
+    throw new Error("Liquidity amounts must be positive decimal numbers with at most 18 decimal places.");
+  }
+  const pipuAmount = ethers.parseUnits(pipuAmountText, 18);
+  const bnbAmount = ethers.parseEther(bnbAmountText);
+  if (pipuAmount <= 0n || bnbAmount <= 0n) throw new Error("Both liquidity amounts must be greater than zero.");
+
+  const slippageBps = Number(process.env.MAINNET_LIQUIDITY_SLIPPAGE_BPS || "50");
+  if (!Number.isInteger(slippageBps) || slippageBps < 0 || slippageBps > 500) {
+    throw new Error("MAINNET_LIQUIDITY_SLIPPAGE_BPS must be an integer from 0 to 500 (0%-5%).");
+  }
+  const minPipu = pipuAmount * BigInt(10000 - slippageBps) / 10000n;
+  const minBnb = bnbAmount * BigInt(10000 - slippageBps) / 10000n;
+
+  const [tokenCode, routerCode, factoryCode, wbnbCode] = await Promise.all([
+    ethers.provider.getCode(tokenAddress),
+    ethers.provider.getCode(ROUTER_ADDRESS),
+    ethers.provider.getCode(FACTORY_ADDRESS),
+    ethers.provider.getCode(WBNB_ADDRESS)
+  ]);
+  if ([tokenCode, routerCode, factoryCode, wbnbCode].some((code) => code === "0x")) {
+    throw new Error("One or more configured token/PancakeSwap V2 addresses have no contract code on BNB Smart Chain mainnet.");
+  }
+
+  const token = new ethers.Contract(tokenAddress, ERC20_ABI, signer);
+  const router = new ethers.Contract(ROUTER_ADDRESS, ROUTER_ABI, signer);
+  const factory = new ethers.Contract(FACTORY_ADDRESS, FACTORY_ABI, ethers.provider);
+
+  const [symbol, decimals, totalSupply, routerFactory, routerWbnb, pairAddress, tokenBalance, nativeBalance] =
+    await Promise.all([
+      token.symbol(), token.decimals(), token.totalSupply(), router.factory(), router.WETH(),
+      factory.getPair(tokenAddress, WBNB_ADDRESS), token.balanceOf(signerAddress),
+      ethers.provider.getBalance(signerAddress)
+    ]);
+
+  if (symbol !== "PIPU" || decimals !== 18n || totalSupply !== ethers.parseEther("24000000")) {
+    throw new Error("Token identity/supply check failed. Expected PIPU with 18 decimals and 24,000,000 fixed supply.");
+  }
+  if (ethers.getAddress(routerFactory) !== ethers.getAddress(FACTORY_ADDRESS)) {
+    throw new Error("Router factory() does not match the configured PancakeSwap V2 factory.");
+  }
+  if (ethers.getAddress(routerWbnb) !== ethers.getAddress(WBNB_ADDRESS)) {
+    throw new Error("Router WETH() does not match the configured BNB mainnet WBNB.");
+  }
+  if (tokenBalance < pipuAmount) {
+    throw new Error(`Insufficient PIPU. Liquidity signer has ${ethers.formatEther(tokenBalance)}, requested ${pipuAmountText}.`);
+  }
+  const gasReserve = ethers.parseEther("0.003");
+  if (nativeBalance < bnbAmount + gasReserve) {
+    throw new Error(`Insufficient BNB. Signer has ${ethers.formatEther(nativeBalance)}; needs contribution plus 0.003 BNB gas reserve.`);
+  }
+
+  if (pairAddress !== ethers.ZeroAddress) {
+    const pair = new ethers.Contract(pairAddress, PAIR_ABI, ethers.provider);
+    const [reserves, token0, token1] = await Promise.all([pair.getReserves(), pair.token0(), pair.token1()]);
+    const token0Address = ethers.getAddress(token0);
+    const token1Address = ethers.getAddress(token1);
+    if (!([token0Address, token1Address].includes(tokenAddress) && [token0Address, token1Address].includes(WBNB_ADDRESS))) {
+      throw new Error("Existing pair token identities do not match PIPU/WBNB.");
+    }
+    const pipuIsToken0 = token0Address === tokenAddress;
+    const reservePipu = pipuIsToken0 ? reserves[0] : reserves[1];
+    const reserveWbnb = pipuIsToken0 ? reserves[1] : reserves[0];
+    if (reservePipu > 0n && reserveWbnb > 0n) {
+      console.log("Existing pool reserves:", ethers.formatEther(reservePipu), "PIPU /", ethers.formatEther(reserveWbnb), "WBNB");
+      console.log("The requested ratio must be compatible with the existing pool; otherwise min-amount checks will revert.");
+    }
+  } else {
+    console.log("No PIPU/WBNB pair exists. These amounts will establish the initial pool price.");
+  }
+
+  const pipuPerBnb = pipuAmount * 10n ** 18n / bnbAmount;
+  console.log("Network:", networkName, "Chain ID:", chain.chainId.toString());
+  console.log("PIPU token:", tokenAddress);
+  console.log("Liquidity signer:", signerAddress);
+  console.log("LP recipient:", lpRecipient);
+  console.log("PIPU amount:", pipuAmountText);
+  console.log("BNB amount:", bnbAmountText);
+  console.log("Implied initial ratio:", ethers.formatUnits(pipuPerBnb, 18), "PIPU per BNB");
+  console.log("PancakeSwap V2 router:", ROUTER_ADDRESS);
+  console.log("Factory:", FACTORY_ADDRESS);
+  console.log("WBNB:", WBNB_ADDRESS);
+  console.log("Existing pair:", pairAddress);
+  console.log("Slippage protection:", slippageBps, "bps");
+  console.log("No transaction is sent until this script reaches the approval/liquidity section.");
+
+  const currentAllowance = await token.allowance(signerAddress, ROUTER_ADDRESS);
+  if (currentAllowance < pipuAmount) {
+    const approveTx = await token.approve(ROUTER_ADDRESS, pipuAmount);
+    console.log("Approval tx:", approveTx.hash);
+    await approveTx.wait();
+  }
+
+  const deadline = Math.floor(Date.now() / 1000) + 10 * 60;
+  const tx = await router.addLiquidityETH(
+    tokenAddress, pipuAmount, minPipu, minBnb, lpRecipient, deadline, { value: bnbAmount }
+  );
+  console.log("Add-liquidity tx:", tx.hash);
+  const receipt = await tx.wait();
+  if (receipt.status !== 1) throw new Error("Liquidity transaction failed.");
+
+  let finalPairAddress = await factory.getPair(tokenAddress, WBNB_ADDRESS);
+  if (finalPairAddress === ethers.ZeroAddress) {
+    const factoryInterface = new ethers.Interface([
+      "event PairCreated(address indexed token0,address indexed token1,address pair,uint256)"
+    ]);
+    for (const log of receipt.logs) {
+      if (log.address.toLowerCase() !== FACTORY_ADDRESS.toLowerCase()) continue;
+      try {
+        const parsed = factoryInterface.parseLog(log);
+        if (parsed?.name === "PairCreated") {
+          const a = ethers.getAddress(parsed.args.token0);
+          const b = ethers.getAddress(parsed.args.token1);
+          if ([a, b].includes(tokenAddress) && [a, b].includes(WBNB_ADDRESS)) {
+            finalPairAddress = ethers.getAddress(parsed.args.pair);
+            break;
+          }
+        }
+      } catch {
+        // Ignore unrelated factory logs.
+      }
+    }
+  }
+  if (finalPairAddress === ethers.ZeroAddress) {
+    throw new Error("Liquidity transaction mined, but pair lookup and PairCreated event recovery both failed. Verify the transaction before retrying.");
+  }
+
+  const pair = new ethers.Contract(finalPairAddress, PAIR_ABI, ethers.provider);
+  const [reserves, token0, token1, lpBalance] = await Promise.all([
+    pair.getReserves(), pair.token0(), pair.token1(), pair.balanceOf(lpRecipient)
+  ]);
+  const token0Address = ethers.getAddress(token0);
+  const token1Address = ethers.getAddress(token1);
+  if (!([token0Address, token1Address].includes(tokenAddress) && [token0Address, token1Address].includes(WBNB_ADDRESS))) {
+    throw new Error("Post-transaction pair identity verification failed.");
+  }
+  const pipuIsToken0 = token0Address === tokenAddress;
+  const reservePipu = pipuIsToken0 ? reserves[0] : reserves[1];
+  const reserveWbnb = pipuIsToken0 ? reserves[1] : reserves[0];
+
+  console.log("LIQUIDITY_ADDED");
+  console.log("Pair address:", finalPairAddress);
+  console.log("Pair explorer:", `https://bscscan.com/address/${finalPairAddress}`);
+  console.log("Transaction:", `https://bscscan.com/tx/${tx.hash}`);
+  console.log("Reserves:", ethers.formatEther(reservePipu), "PIPU /", ethers.formatEther(reserveWbnb), "WBNB");
+  console.log("LP token balance:", ethers.formatEther(lpBalance));
+  console.log("LP recipient:", lpRecipient);
+}
+
+main().catch((error) => {
+  console.error(error);
+  process.exitCode = 1;
+});
