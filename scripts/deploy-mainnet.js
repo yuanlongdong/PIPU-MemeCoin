@@ -36,10 +36,15 @@ async function main() {
 
   const [deployer] = await ethers.getSigners();
   if (executeDeployment && !deployer) throw new Error("Live deployment requires DEPLOYER_PRIVATE_KEY.");
+  const signerAddress = deployer ? await deployer.getAddress() : undefined;
   const configuredAddress = process.env.PIPU_MAINNET_DEPLOYER_ADDRESS?.trim();
-  const deployerAddress = configuredAddress
-    ? ethers.getAddress(configuredAddress)
-    : deployer ? await deployer.getAddress() : undefined;
+  const normalizedConfiguredAddress = configuredAddress ? ethers.getAddress(configuredAddress) : undefined;
+  if (executeDeployment && normalizedConfiguredAddress && normalizedConfiguredAddress !== ethers.getAddress(signerAddress)) {
+    throw new Error("PIPU_MAINNET_DEPLOYER_ADDRESS must match the DEPLOYER_PRIVATE_KEY signer.");
+  }
+  const deployerAddress = executeDeployment
+    ? signerAddress
+    : normalizedConfiguredAddress ?? signerAddress;
   if (!deployerAddress) {
     throw new Error("Read-only preflight requires PIPU_MAINNET_DEPLOYER_ADDRESS; no private key is needed.");
   }
