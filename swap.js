@@ -62,14 +62,12 @@ if (chartNode) {
     if (!window.klinecharts || typeof window.klinecharts.init !== "function") {
       throw new Error("KLineChart CDN did not load (window.klinecharts.init is missing)");
     }
+    // KLineChart 9.x expects layout to be an array of pane definitions.
+    // Keep initialization minimal here; create the VOL pane through createIndicator below.
     chart = window.klinecharts.init(chartNode, {
       locale: "en-US",
       timezone: "Asia/Taipei",
-      styles: "dark",
-      layout: {
-        pane: { height: 260, minHeight: 100 },
-        yAxis: { position: "right" }
-      }
+      styles: "dark"
     });
     if (!chart || typeof chart.applyNewData !== "function") {
       throw new Error("KLineChart API mismatch: applyNewData is unavailable");
