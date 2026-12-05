@@ -31,12 +31,12 @@ jobs:
         run: npx hardhat compile --build-profile production
       - name: Run read-only BSC mainnet deployment preflight
         env:
-          PIPU_MAINNET_DEPLOYER_ADDRESS: ${{ vars.PIPU_MAINNET_DEPLOYER_ADDRESS }}
-          LIQUIDITY_RECIPIENT: ${{ vars.LIQUIDITY_RECIPIENT }}
-          COMMUNITY_RECIPIENT: ${{ vars.COMMUNITY_RECIPIENT }}
-          ECOSYSTEM_RECIPIENT: ${{ vars.ECOSYSTEM_RECIPIENT }}
-          TREASURY_RECIPIENT: ${{ vars.TREASURY_RECIPIENT }}
-          MARKETING_RECIPIENT: ${{ vars.MARKETING_RECIPIENT }}
+          PIPU_MAINNET_DEPLOYER_ADDRESS: ${{ vars.PIPU_MAINNET_DEPLOYER_ADDRESS || secrets.PIPU_MAINNET_DEPLOYER_ADDRESS }}
+          LIQUIDITY_RECIPIENT: ${{ vars.LIQUIDITY_RECIPIENT || secrets.LIQUIDITY_RECIPIENT }}
+          COMMUNITY_RECIPIENT: ${{ vars.COMMUNITY_RECIPIENT || secrets.COMMUNITY_RECIPIENT }}
+          ECOSYSTEM_RECIPIENT: ${{ vars.ECOSYSTEM_RECIPIENT || secrets.ECOSYSTEM_RECIPIENT }}
+          TREASURY_RECIPIENT: ${{ vars.TREASURY_RECIPIENT || secrets.TREASURY_RECIPIENT }}
+          MARKETING_RECIPIENT: ${{ vars.MARKETING_RECIPIENT || secrets.MARKETING_RECIPIENT }}
           BSC_MAINNET_RPC_URL: ${{ secrets.BSC_MAINNET_RPC_URL }}
           PIPU_MAINNET_DEPLOY_EXECUTE: "false"
         run: npm run deploy:check:mainnet
