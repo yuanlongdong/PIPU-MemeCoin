@@ -80,8 +80,6 @@ async function main() {
   if (!Number.isInteger(slippageBps) || slippageBps < 0 || slippageBps > 500) {
     throw new Error("MAINNET_LIQUIDITY_SLIPPAGE_BPS must be an integer from 0 to 500 (0%-5%).");
   }
-  const minPipu = pipuAmount * BigInt(10000 - slippageBps) / 10000n;
-  const minBnb = bnbAmount * BigInt(10000 - slippageBps) / 10000n;
 
   const [tokenCode, routerCode, factoryCode, wbnbCode] = await Promise.all([
     ethers.provider.getCode(tokenAddress),
@@ -121,6 +119,15 @@ async function main() {
     throw new Error(`Insufficient BNB. Signer has ${ethers.formatEther(nativeBalance)}; needs contribution plus 0.003 BNB gas reserve.`);
   }
 
+  // Match PancakeSwap V2 Router02's _addLiquidity amount-selection logic.
+  // Slippage minima must be calculated from the amounts the router is expected to use,
+  // not from both full desired amounts, otherwise a valid reserve-ratio adjustment reverts.
+  let expectedPipu = pipuAmount;
+  let expectedBnb = bnbAmount;
+  let reservePipu = 0n;
+  let reserveWbnb = 0n;
+  let poolState = "NEW_OR_EMPTY_POOL";
+
   if (pairAddress !== ethers.ZeroAddress) {
     const pair = new ethers.Contract(pairAddress, PAIR_ABI, ethers.provider);
     const [reserves, token0, token1] = await Promise.all([pair.getReserves(), pair.token0(), pair.token1()]);
@@ -130,14 +137,32 @@ async function main() {
       throw new Error("Existing pair token identities do not match PIPU/WBNB.");
     }
     const pipuIsToken0 = token0Address === tokenAddress;
-    const reservePipu = pipuIsToken0 ? reserves[0] : reserves[1];
-    const reserveWbnb = pipuIsToken0 ? reserves[1] : reserves[0];
-    if (reservePipu > 0n && reserveWbnb > 0n) {
-      console.log("Existing pool reserves:", ethers.formatEther(reservePipu), "PIPU /", ethers.formatEther(reserveWbnb), "WBNB");
-      console.log("The requested ratio must be compatible with the existing pool; otherwise min-amount checks will revert.");
+    reservePipu = pipuIsToken0 ? reserves[0] : reserves[1];
+    reserveWbnb = pipuIsToken0 ? reserves[1] : reserves[0];
+
+    if ((reservePipu === 0n) !== (reserveWbnb === 0n)) {
+      throw new Error("Existing PIPU/WBNB pair has one-sided reserves. Refusing to add liquidity to an abnormal pool state.");
     }
-  } else {
-    console.log("No PIPU/WBNB pair exists. These amounts will establish the initial pool price.");
+    if (reservePipu > 0n && reserveWbnb > 0n) {
+      poolState = "EXISTING_LIQUID_POOL";
+      const bnbOptimal = pipuAmount * reserveWbnb / reservePipu;
+      if (bnbOptimal <= bnbAmount) {
+        expectedPipu = pipuAmount;
+        expectedBnb = bnbOptimal;
+      } else {
+        expectedPipu = bnbAmount * reservePipu / reserveWbnb;
+        expectedBnb = bnbAmount;
+      }
+      if (expectedPipu === 0n || expectedBnb === 0n) {
+        throw new Error("The requested contribution is too small for the existing pool ratio.");
+      }
+    }
+  }
+
+  const minPipu = expectedPipu * BigInt(10000 - slippageBps) / 10000n;
+  const minBnb = expectedBnb * BigInt(10000 - slippageBps) / 10000n;
+  if (minPipu === 0n || minBnb === 0n) {
+    throw new Error("Slippage settings produce a zero minimum contribution; increase amounts or reduce slippage.");
   }
 
   const pipuPerBnb = pipuAmount * 10n ** 18n / bnbAmount;
@@ -145,9 +170,17 @@ async function main() {
   console.log("PIPU token:", tokenAddress);
   console.log("Liquidity signer:", signerAddress);
   console.log("LP recipient:", lpRecipient);
-  console.log("PIPU amount:", pipuAmountText);
-  console.log("BNB amount:", bnbAmountText);
-  console.log("Implied initial ratio:", ethers.formatUnits(pipuPerBnb, 18), "PIPU per BNB");
+  console.log("Requested PIPU:", pipuAmountText);
+  console.log("Requested BNB:", bnbAmountText);
+  console.log("Requested ratio:", ethers.formatUnits(pipuPerBnb, 18), "PIPU per BNB");
+  console.log("Pool state:", poolState);
+  if (poolState === "EXISTING_LIQUID_POOL") {
+    console.log("Existing pool reserves:", ethers.formatEther(reservePipu), "PIPU /", ethers.formatEther(reserveWbnb), "WBNB");
+  } else {
+    console.log("These amounts will establish the initial pool price.");
+  }
+  console.log("Expected router contribution:", ethers.formatEther(expectedPipu), "PIPU /", ethers.formatEther(expectedBnb), "BNB");
+  console.log("Minimum accepted contribution:", ethers.formatEther(minPipu), "PIPU /", ethers.formatEther(minBnb), "BNB");
   console.log("PancakeSwap V2 router:", ROUTER_ADDRESS);
   console.log("Factory:", FACTORY_ADDRESS);
   console.log("WBNB:", WBNB_ADDRESS);
@@ -211,14 +244,14 @@ async function main() {
     throw new Error("Post-transaction pair identity verification failed.");
   }
   const pipuIsToken0 = token0Address === tokenAddress;
-  const reservePipu = pipuIsToken0 ? reserves[0] : reserves[1];
-  const reserveWbnb = pipuIsToken0 ? reserves[1] : reserves[0];
+  const finalReservePipu = pipuIsToken0 ? reserves[0] : reserves[1];
+  const finalReserveWbnb = pipuIsToken0 ? reserves[1] : reserves[0];
 
   console.log("LIQUIDITY_ADDED");
   console.log("Pair address:", finalPairAddress);
   console.log("Pair explorer:", `https://bscscan.com/address/${finalPairAddress}`);
   console.log("Transaction:", `https://bscscan.com/tx/${tx.hash}`);
-  console.log("Reserves:", ethers.formatEther(reservePipu), "PIPU /", ethers.formatEther(reserveWbnb), "WBNB");
+  console.log("Reserves:", ethers.formatEther(finalReservePipu), "PIPU /", ethers.formatEther(finalReserveWbnb), "WBNB");
   console.log("LP token balance:", ethers.formatEther(lpBalance));
   console.log("LP recipient:", lpRecipient);
 }
