@@ -47,7 +47,7 @@ jobs:
           }
           const address = new Wallet(key).address;
           await import("node:fs/promises").then(({ appendFile }) =>
-            appendFile(process.env.GITHUB_ENV, `PIPU_MAINNET_DEPLOYER_ADDRESS=${address}\\n`)
+            appendFile(process.env.GITHUB_ENV, `PIPU_MAINNET_DEPLOYER_ADDRESS=${address}\n`)
           );
           console.log("Derived public deployer address from the existing testnet signer.");
           NODE
