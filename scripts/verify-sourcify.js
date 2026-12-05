@@ -1,8 +1,8 @@
 import { readdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
 
-const address = "0x9953A02560669C2f057F74D9885e14BD4cA46485";
-const chainId = "97";
+const address = "0x4772E5dA6FF024841104edDd89a36a89B20FC18C";
+const chainId = "56";
 const buildInfoRoot = "artifacts/build-info";
 
 async function findJsonFiles(directory) {
