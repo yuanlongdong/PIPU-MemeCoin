@@ -7,6 +7,14 @@
 </head>
 <body><main class="wrap">
 <header class="top"><a class="brand" href="index.html">🐧 PIPU</a><a class="back" href="index.html">← Back to website</a></header>
+<section class="chart-card">
+  <div class="chart-head"><div><div class="eyebrow">PIPU / WBNB</div><h2>Price Chart</h2></div><span id="chart-price">Waiting for trades</span></div>
+  <div class="chart-periods">
+    <button type="button" data-period="60">1m</button><button type="button" data-period="300" class="active">5m</button><button type="button" data-period="900">15m</button><button type="button" data-period="3600">1H</button><button type="button" data-period="14400">4H</button><button type="button" data-period="86400">1D</button>
+  </div>
+  <div id="pipu-chart" role="img" aria-label="PIPU to WBNB candlestick chart"></div>
+  <p class="chart-note" id="chart-note">Loading on-chain swap history… Candles appear when trades occur.</p>
+</section>
 <section class="card">
 <div class="eyebrow">PIPU · BNB SMART CHAIN TESTNET</div>
 <h1 class="heading">PIPU Swap</h1>
