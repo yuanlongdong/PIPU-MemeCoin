@@ -126,7 +126,7 @@ async function main() {
   }
   // Keep a configurable native-token reserve for approval and liquidity transactions.
   // This is a user-selected safety floor, not a live gas-cost estimate.
-  const gasReserveText = process.env.PIPU_MAINNET_GAS_RESERVE_BNB?.trim() || "0.003";
+  const gasReserveText = process.env.PIPU_MAINNET_GAS_RESERVE_BNB?.trim() || "0.0125";
   const gasReserve = parseGasReserveBnb(gasReserveText);
   if (nativeBalance < bnbAmount + gasReserve) {
     throw new Error(`Insufficient BNB. Signer has ${ethers.formatEther(nativeBalance)}; needs contribution plus ${gasReserveText} BNB configured gas reserve.`);
