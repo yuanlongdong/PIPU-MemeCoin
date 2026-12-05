@@ -46,7 +46,7 @@ Do not commit `.env` or share the private key. The confirmation phrase is an add
 
 ## Run through GitHub Actions
 
-Open **Actions → Create PIPU Testnet Liquidity Pool → Run workflow**. Enter the exact confirmation phrase, PIPU amount, and tBNB amount. Optionally set the LP recipient. The workflow uses the existing `PIPU_TESTNET_PRIVATE_KEY` repository secret; it never asks for a key as a workflow input.
+Open **Actions → Create PIPU Testnet Liquidity Pool → Run workflow**. Enter the exact confirmation phrase, PIPU amount, and tBNB amount. Optionally set the LP recipient. The workflow uses `PIPU_LIQUIDITY_PRIVATE_KEY` if configured, otherwise it falls back to the existing `PIPU_TESTNET_PRIVATE_KEY` repository secret; it never asks for a key as a workflow input. If the liquidity allocation is held by a separate wallet, configure `PIPU_LIQUIDITY_PRIVATE_KEY` as a GitHub Actions secret for that wallet. Never paste a private key into workflow inputs, chat, or source files.
 
 If that secret's wallet does not hold enough PIPU, the run will fail safely. In that case, the liquidity allocation must first be transferred to the wallet used to sign the transaction, or the workflow must be configured with an appropriately secured liquidity-wallet secret by the repository owner.
 
