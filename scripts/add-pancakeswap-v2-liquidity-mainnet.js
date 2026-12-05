@@ -46,15 +46,32 @@ async function main() {
     throw new Error(`Refusing to run outside BNB Smart Chain mainnet (chainId 56). Actual chainId: ${chain.chainId}`);
   }
 
-  const keyInput = required("PIPU_MAINNET_LIQUIDITY_PRIVATE_KEY");
-  const rawKey = /^[0-9a-fA-F]{64}$/.test(keyInput)
-    ? `0x${keyInput}`
-    : keyInput.replace(/^0X/, "0x");
-  if (!/^0x[0-9a-fA-F]{64}$/.test(rawKey)) {
-    throw new Error("PIPU_MAINNET_LIQUIDITY_PRIVATE_KEY must be a 32-byte hex private key.");
+  const keyInput = process.env.PIPU_MAINNET_LIQUIDITY_PRIVATE_KEY?.trim();
+  let signer;
+  let signerAddressFromKey;
+  if (keyInput) {
+    const rawKey = /^[0-9a-fA-F]{64}$/.test(keyInput)
+      ? `0x${keyInput}`
+      : keyInput.replace(/^0X/, "0x");
+    if (!/^0x[0-9a-fA-F]{64}$/.test(rawKey)) {
+      throw new Error("PIPU_MAINNET_LIQUIDITY_PRIVATE_KEY must be a 32-byte hex private key.");
+    }
+    signer = new ethers.Wallet(rawKey, ethers.provider);
+    signerAddressFromKey = await signer.getAddress();
   }
-  const signer = new ethers.Wallet(rawKey, ethers.provider);
-  const signerAddress = await signer.getAddress();
+  if (executeLiquidity && !signer) {
+    throw new Error("Live liquidity execution requires PIPU_MAINNET_LIQUIDITY_PRIVATE_KEY.");
+  }
+  const configuredLiquidityAddress = process.env.PIPU_MAINNET_LIQUIDITY_ADDRESS?.trim();
+  const signerAddress = configuredLiquidityAddress
+    ? ethers.getAddress(configuredLiquidityAddress)
+    : signerAddressFromKey;
+  if (!signerAddress) {
+    throw new Error("Read-only preflight requires PIPU_MAINNET_LIQUIDITY_ADDRESS; no private key is needed.");
+  }
+  if (signerAddressFromKey && ethers.getAddress(signerAddressFromKey) !== signerAddress) {
+    throw new Error("PIPU_MAINNET_LIQUIDITY_ADDRESS must match the PIPU_MAINNET_LIQUIDITY_PRIVATE_KEY signer.");
+  }
 
   const tokenAddressRaw = required("PIPU_MAINNET_TOKEN_ADDRESS");
   if (!ethers.isAddress(tokenAddressRaw) || tokenAddressRaw.toLowerCase() === ethers.ZeroAddress.toLowerCase()) {
@@ -84,8 +101,8 @@ async function main() {
     throw new Error("One or more configured token/PancakeSwap V2 addresses have no contract code on BNB Smart Chain mainnet.");
   }
 
-  const token = new ethers.Contract(tokenAddress, ERC20_ABI, signer);
-  const router = new ethers.Contract(ROUTER_ADDRESS, ROUTER_ABI, signer);
+  const token = new ethers.Contract(tokenAddress, ERC20_ABI, ethers.provider);
+  const router = new ethers.Contract(ROUTER_ADDRESS, ROUTER_ABI, ethers.provider);
   const factory = new ethers.Contract(FACTORY_ADDRESS, FACTORY_ABI, ethers.provider);
 
   const [symbol, decimals, totalSupply, routerFactory, routerWbnb, pairAddress, tokenBalance, nativeBalance] =
@@ -162,6 +179,37 @@ async function main() {
   }
 
   const pipuPerBnb = pipuAmount * 10n ** 18n / bnbAmount;
+  const feeData = await ethers.provider.getFeeData();
+  const gasPrice = feeData.maxFeePerGas ?? feeData.gasPrice;
+  if (gasPrice === null) throw new Error("Unable to read a usable BNB mainnet gas price.");
+  const allowanceBefore = await token.allowance(signerAddress, ROUTER_ADDRESS);
+  let approvalGas = 0n;
+  let addLiquidityGas = null;
+  if (allowanceBefore < pipuAmount) {
+    if (signer) {
+      approvalGas = await token.connect(signer).approve.estimateGas(ROUTER_ADDRESS, pipuAmount);
+    } else {
+      // ERC-20 approve gas is estimated with a read-only eth_estimateGas call.
+      approvalGas = await token.approve.estimateGas(ROUTER_ADDRESS, pipuAmount, { from: signerAddress });
+    }
+  }
+  const deadline = Math.floor(Date.now() / 1000) + 10 * 60;
+  if (allowanceBefore >= pipuAmount) {
+    try {
+      addLiquidityGas = await router.addLiquidityETH.estimateGas(
+        tokenAddress, pipuAmount, minPipu, minBnb, lpRecipient, deadline,
+        { value: bnbAmount, from: signerAddress }
+      );
+    } catch {
+      addLiquidityGas = null;
+    }
+  }
+  const estimatedApprovalCost = approvalGas * gasPrice;
+  const estimatedAddLiquidityCost = addLiquidityGas === null ? null : addLiquidityGas * gasPrice;
+  const knownGasCost = estimatedApprovalCost + (estimatedAddLiquidityCost ?? 0n);
+  const gasBufferCost = knownGasCost * 120n / 100n;
+  const requiredNativeBalance = bnbAmount + gasReserve + gasBufferCost;
+  const hasGasEstimate = addLiquidityGas !== null;
   console.log("Network:", networkName, "Chain ID:", chain.chainId.toString());
   console.log("PIPU token:", tokenAddress);
   console.log("Liquidity signer:", signerAddress);
@@ -182,11 +230,29 @@ async function main() {
   console.log("WBNB:", WBNB_ADDRESS);
   console.log("Existing pair:", pairAddress);
   console.log("Slippage protection:", slippageBps, "bps");
+  console.log("Wallet native balance:", ethers.formatEther(nativeBalance), "BNB");
+  console.log("Configured post-contribution gas reserve:", ethers.formatEther(gasReserve), "BNB");
+  console.log("Estimated approval gas:", approvalGas.toString(), "cost:", ethers.formatEther(estimatedApprovalCost), "BNB");
+  console.log("Estimated add-liquidity gas:", addLiquidityGas === null ? "UNAVAILABLE (current allowance/state does not permit a reliable estimate)" : addLiquidityGas.toString());
+  if (estimatedAddLiquidityCost !== null) console.log("Estimated add-liquidity cost:", ethers.formatEther(estimatedAddLiquidityCost), "BNB");
+  console.log("Known estimated gas cost with 20% buffer:", ethers.formatEther(gasBufferCost), "BNB");
+  console.log("Required balance for contribution + reserve + known gas buffer:", ethers.formatEther(requiredNativeBalance), "BNB");
+  if (nativeBalance < requiredNativeBalance) {
+    console.log("Funding status: INSUFFICIENT for requested contribution, reserve, and known gas estimates.");
+  } else if (!hasGasEstimate) {
+    console.log("Funding status: INCOMPLETE — add-liquidity gas could not be estimated; do not execute.");
+  } else {
+    console.log("Funding status: SUFFICIENT for the current estimates and configured reserve.");
+  }
   console.log("Execution mode:", executeLiquidity ? "LIVE TRANSACTIONS ENABLED" : "READ-ONLY PREFLIGHT");
   if (!executeLiquidity) {
     console.log("READ_ONLY_PREFLIGHT_OK — no approval or liquidity transaction was sent.");
+    console.log("A missing add-liquidity gas estimate is a hard stop for execution.");
     console.log("To execute later, explicitly set PIPU_MAINNET_LIQUIDITY_EXECUTE=true and the exact confirmation phrase.");
     return;
+  }
+  if (!hasGasEstimate || nativeBalance < requiredNativeBalance) {
+    throw new Error("Live liquidity execution blocked: gas estimate is incomplete or wallet balance does not cover contribution, reserve, and estimated gas with a 20% buffer.");
   }
 
   // Record the recipient's LP balance before the transaction so the result reports
@@ -199,15 +265,16 @@ async function main() {
 
   // Restore the pre-existing allowance after a successful add-liquidity transaction.
   // This prevents a reserve-ratio adjustment from leaving newly granted excess approval behind.
-  const allowanceBefore = await token.allowance(signerAddress, ROUTER_ADDRESS);
+  const tokenWithSigner = token.connect(signer);
+  const routerWithSigner = router.connect(signer);
   if (allowanceBefore < pipuAmount) {
-    const approveTx = await token.approve(ROUTER_ADDRESS, pipuAmount);
+    const approveTx = await tokenWithSigner.approve(ROUTER_ADDRESS, pipuAmount);
     console.log("Approval tx:", approveTx.hash);
     await approveTx.wait();
   }
 
   const deadline = Math.floor(Date.now() / 1000) + 10 * 60;
-  const tx = await router.addLiquidityETH(
+  const tx = await routerWithSigner.addLiquidityETH(
     tokenAddress, pipuAmount, minPipu, minBnb, lpRecipient, deadline, { value: bnbAmount }
   );
   console.log("Add-liquidity tx:", tx.hash);
