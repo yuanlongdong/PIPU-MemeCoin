@@ -17,6 +17,29 @@ async function findJsonFiles(directory) {
 }
 
 async function main() {
+  const deploymentTxHash = "0x344b507e9b4541f481a384a15dd957437b6b952d4758a03aae366dcdbc4ac47a";
+  const rpcResponse = await fetch("https://bsc-dataseed.bnbchain.org", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      jsonrpc: "2.0",
+      id: 1,
+      method: "eth_getTransactionByHash",
+      params: [deploymentTxHash]
+    })
+  });
+  const rpcResult = await rpcResponse.json();
+  if (!rpcResponse.ok || !rpcResult.result?.input) {
+    throw new Error(`Could not retrieve deployment transaction: ${JSON.stringify(rpcResult)}`);
+  }
+  console.log("PIPU_DEPLOYMENT_TX:", JSON.stringify({
+    hash: deploymentTxHash,
+    from: rpcResult.result.from,
+    to: rpcResult.result.to,
+    nonce: rpcResult.result.nonce,
+    input: rpcResult.result.input
+  }));
+
   const files = await findJsonFiles(buildInfoRoot);
   let selected;
   let contractIdentifier;
