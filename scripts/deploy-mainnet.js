@@ -35,11 +35,19 @@ async function main() {
   );
 
   const [deployer] = await ethers.getSigners();
-  if (!deployer) throw new Error("No deployment signer is configured.");
-  const deployerAddress = await deployer.getAddress();
+  if (executeDeployment && !deployer) throw new Error("Live deployment requires DEPLOYER_PRIVATE_KEY.");
+  const configuredAddress = process.env.PIPU_MAINNET_DEPLOYER_ADDRESS?.trim();
+  const deployerAddress = configuredAddress
+    ? ethers.getAddress(configuredAddress)
+    : deployer ? await deployer.getAddress() : undefined;
+  if (!deployerAddress) {
+    throw new Error("Read-only preflight requires PIPU_MAINNET_DEPLOYER_ADDRESS; no private key is needed.");
+  }
   const deployerBalance = await ethers.provider.getBalance(deployerAddress);
 
-  const Factory = await ethers.getContractFactory("PIPU", deployer);
+  const Factory = executeDeployment
+    ? await ethers.getContractFactory("PIPU", deployer)
+    : await ethers.getContractFactory("PIPU");
   const deploymentRequest = await Factory.getDeployTransaction(...recipients);
   const estimatedGas = await ethers.provider.estimateGas({
     ...deploymentRequest,
