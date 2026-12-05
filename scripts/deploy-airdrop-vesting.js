@@ -20,7 +20,7 @@ async function main() {
     throw new Error(`Refusing deployment: expected BSC testnet chainId 97, got ${chain.chainId}`);
   }
 
-  if (!ethers.isAddress(tokenAddressInput) || tokenAddressInput === ethers.ZeroAddress) {
+  if (!ethers.isAddress(tokenAddressInput) || ethers.getAddress(tokenAddressInput) === ethers.ZeroAddress) {
     throw new Error("PIPU_TOKEN_ADDRESS is invalid");
   }
   if (!/^0x[0-9a-fA-F]{64}$/.test(merkleRoot) || BigInt(merkleRoot) === 0n) {
@@ -30,7 +30,7 @@ async function main() {
     throw new Error("AIRDROP_CAMPAIGN_ID must be a non-zero bytes32 value");
   }
   if (!ethers.isAddress(recoveryWalletInput) ||
-      recoveryWalletInput === ethers.ZeroAddress) {
+      ethers.getAddress(recoveryWalletInput) === ethers.ZeroAddress) {
     throw new Error("AIRDROP_RECOVERY_WALLET is invalid");
   }
   if (!/^(0|[1-9][0-9]*)(\\.[0-9]{1,18})?$/.test(totalAllocationInput) ||
