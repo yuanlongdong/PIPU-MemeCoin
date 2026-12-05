@@ -42,6 +42,8 @@ jobs:
         run: npm ci
       - name: Check browser launch script syntax
         run: node --check mainnet-launch.js
+      - name: Check mainnet swap script syntax
+        run: node --check swap-mainnet.js
       - name: Live BSC testnet allocation RPC smoke test
         run: node scripts/check-testnet-allocation-rpc.js
       - name: Compile exact production contract
