@@ -1,4 +1,4 @@
-const { ethers } = require("ethers");
+import { ethers } from "ethers";
 
 const RPC = process.env.BSC_MAINNET_RPC_URL || "https://bsc-dataseed.bnbchain.org";
 const PAIR = "0xbc6ed2258a0a62c10fc4702f8ffb1bc4b8338569";
