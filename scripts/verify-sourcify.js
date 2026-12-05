@@ -48,17 +48,16 @@ async function main() {
   for (const file of files) {
     if (file.endsWith(".output.json")) continue;
     const info = JSON.parse(await readFile(file, "utf8"));
-    const sources = info.input?.sources ?? {};
-    const sourceName = Object.keys(sources).find((name) => name.toLowerCase().includes("pipu")) ??
-      Object.keys(info.userSourceNameMap ?? {}).find((name) => name.toLowerCase().includes("pipu"));
+    const outputSources = Object.keys(info.output?.contracts ?? {});
+    const sourceName = outputSources.find((name) => name.toLowerCase().includes("pipu"));
+    const contractNames = sourceName ? Object.keys(info.output.contracts[sourceName] ?? {}) : [];
     diagnostics.push({
-      inputSourceNames: Object.keys(sources),
-      sourceKeys: sourceName ? Object.keys(sources[sourceName] ?? {}) : [],
-      userSourceNameMap: info.userSourceNameMap,
-      sourceName
+      inputSourceNames: Object.keys(info.input?.sources ?? {}),
+      outputSourceNames: outputSources,
+      contractNames,
+      solcLongVersion: info.solcLongVersion
     });
-
-    if (sourceName && info.solcLongVersion) {
+    if (sourceName && contractNames.includes("PIPU") && info.solcLongVersion) {
       selected = info;
       contractIdentifier = `${sourceName}:PIPU`;
       break;
