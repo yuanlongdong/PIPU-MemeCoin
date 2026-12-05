@@ -70,6 +70,16 @@ No mainnet liquidity script has been executed. The script is not a recommendatio
 - [ ] After deployment, verify source code and independently check total supply and all five balances.
 - [ ] Before liquidity, independently verify token address, liquidity signer balance, contribution amounts, initial price, LP recipient, and gas reserve.
 
+## GitHub Actions read-only preflight
+
+The manual workflow `.github/workflows/mainnet-preflight.yml` runs the same read-only deployment check inside GitHub Actions. Configure the repository settings before running it:
+
+- Repository **Settings → Secrets and variables → Actions → Variables**: add `PIPU_MAINNET_DEPLOYER_ADDRESS` with the public deployer wallet address.
+- Optionally add `BSC_MAINNET_RPC_URL` under **Secrets** to use a trusted BSC mainnet RPC provider. If omitted, the workflow uses the public endpoint configured in `hardhat.config.js`.
+- Open **Actions → BSC Mainnet Read-only Preflight → Run workflow**.
+
+The workflow grants only `contents: read`, is manually triggered, and forces `PIPU_MAINNET_DEPLOY_EXECUTE=false`. It does not receive or require a private key and cannot perform a deployment. Review the run log for chain ID, estimated gas, estimated BNB cost, and the required balance including the 20% buffer.
+
 ## Deployment guard
 
 The `deploy:check:mainnet` command is read-only by default. It estimates deployment gas using the configured mainnet RPC and checks the public deployer address balance against the estimated cost plus a 20% buffer. Set `PIPU_MAINNET_DEPLOYER_ADDRESS` to that public address; no private key is needed for read-only preflight. A private key is required only when live deployment is explicitly enabled. The `deploy:mainnet` command also remains read-only unless both of these variables are explicitly set:
