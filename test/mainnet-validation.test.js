@@ -45,8 +45,8 @@ describe("mainnet input validation", function () {
         expect(() => parseSlippageBps(value)).to.throw();
       }
     });
-    it("defaults gas reserve to 0.003 BNB and accepts explicit zero", function () {
-      expect(parseGasReserveBnb(undefined)).to.equal(3000000000000000n);
+    it("defaults gas reserve to 0.0125 BNB and accepts explicit zero", function () {
+      expect(parseGasReserveBnb(undefined)).to.equal(12500000000000000n);
       expect(parseGasReserveBnb("0")).to.equal(0n);
       expect(parseGasReserveBnb("0.01")).to.equal(10000000000000000n);
     });
