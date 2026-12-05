@@ -8,7 +8,7 @@ This document is a request for an independent review, not an audit report. No in
 
 - Repository: https://github.com/yuanlongdong/PIPU-MemeCoin
 - Preparation branch: `prepare/bsc-mainnet-readiness`
-- Review commit: `91bb77a7ac989c8b0a005db1c79e4ee1f9a22a3f`
+- Review commit: The reviewer must record the exact commit SHA actually examined in the written report. Do not rely on a stale SHA copied from this request.
 - Solidity compiler: 0.8.24
 - Production build profile: optimizer enabled, 200 runs
 - Token contract: `contracts/PIPU.sol`
