@@ -29,14 +29,36 @@ jobs:
         run: npm ci --include=optional --no-audit --no-fund
       - name: Compile production contract
         run: npx hardhat compile --build-profile production
+      # Reuse the already-configured testnet deployer secret to derive only its
+      # public address. The private key is never written to GITHUB_ENV or passed
+      # to the mainnet preflight script.
+      - name: Derive public deployer address from existing testnet signer
+        env:
+          PIPU_TESTNET_PRIVATE_KEY: ${{ secrets.PIPU_TESTNET_PRIVATE_KEY }}
+        run: |
+          node --input-type=module <<'NODE'
+          import { Wallet } from "ethers";
+          const raw = process.env.PIPU_TESTNET_PRIVATE_KEY?.trim() ?? "";
+          let key = raw;
+          if (/^[0-9a-fA-F]{64}$/.test(key)) key = `0x${key}`;
+          else key = key.replace(/^0X/, "0x");
+          if (!/^0x[0-9a-fA-F]{64}$/.test(key)) {
+            throw new Error("Existing PIPU_TESTNET_PRIVATE_KEY is missing or invalid.");
+          }
+          const address = new Wallet(key).address;
+          await import("node:fs/promises").then(({ appendFile }) =>
+            appendFile(process.env.GITHUB_ENV, `PIPU_MAINNET_DEPLOYER_ADDRESS=${address}\\n`)
+          );
+          console.log("Derived public deployer address from the existing testnet signer.");
+          NODE
+
       - name: Run read-only BSC mainnet deployment preflight
         env:
-          PIPU_MAINNET_DEPLOYER_ADDRESS: ${{ vars.PIPU_MAINNET_DEPLOYER_ADDRESS || secrets.PIPU_MAINNET_DEPLOYER_ADDRESS }}
-          LIQUIDITY_RECIPIENT: ${{ vars.LIQUIDITY_RECIPIENT || secrets.LIQUIDITY_RECIPIENT }}
-          COMMUNITY_RECIPIENT: ${{ vars.COMMUNITY_RECIPIENT || secrets.COMMUNITY_RECIPIENT }}
-          ECOSYSTEM_RECIPIENT: ${{ vars.ECOSYSTEM_RECIPIENT || secrets.ECOSYSTEM_RECIPIENT }}
-          TREASURY_RECIPIENT: ${{ vars.TREASURY_RECIPIENT || secrets.TREASURY_RECIPIENT }}
-          MARKETING_RECIPIENT: ${{ vars.MARKETING_RECIPIENT || secrets.MARKETING_RECIPIENT }}
+          LIQUIDITY_RECIPIENT: ${{ secrets.PIPU_LIQUIDITY_RECIPIENT }}
+          COMMUNITY_RECIPIENT: ${{ secrets.PIPU_COMMUNITY_RECIPIENT }}
+          ECOSYSTEM_RECIPIENT: ${{ secrets.PIPU_ECOSYSTEM_RECIPIENT }}
+          TREASURY_RECIPIENT: ${{ secrets.PIPU_TREASURY_RECIPIENT }}
+          MARKETING_RECIPIENT: ${{ secrets.PIPU_MARKETING_RECIPIENT }}
           BSC_MAINNET_RPC_URL: ${{ secrets.BSC_MAINNET_RPC_URL }}
           PIPU_MAINNET_DEPLOY_EXECUTE: "false"
         run: npm run deploy:check:mainnet
