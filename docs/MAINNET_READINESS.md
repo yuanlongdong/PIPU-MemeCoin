@@ -50,7 +50,9 @@ The script requires all of the following:
 - To permit actual transactions, explicitly set `PIPU_MAINNET_LIQUIDITY_EXECUTE=true` **and** `CONFIRM_MAINNET_POOL_CREATION=CREATE PIPU/BNB POOL ON BSC MAINNET`, then run `npm run liquidity:add:mainnet`.
 - Optional `PIPU_MAINNET_LP_RECIPIENT`; if omitted, LP tokens go to the liquidity signer.
 
-For a new pool, the contributed PIPU/BNB ratio establishes the initial pool price. For an existing pool, the requested amounts must be compatible with its reserve ratio or the minimum-amount checks will revert. The script does not lock or burn LP tokens. The LP recipient controls the resulting liquidity position and must be deliberately selected.
+For a new or empty pair, the requested PIPU/BNB ratio establishes the initial pool price. For an existing liquid pair, the script mirrors PancakeSwap V2 Router02's optimal-amount selection: it calculates the expected matched PIPU and BNB contribution from current reserves, then applies the slippage tolerance to those expected amounts. This avoids the previous overly strict behavior where minimums were calculated from both full requested amounts and could reject a valid reserve-ratio adjustment. A pair with only one nonzero reserve is treated as abnormal and rejected. The preflight prints requested amounts, expected actual contribution, and minimum accepted amounts so they can be reviewed before execution.
+
+Slippage is limited to 0–5% and defaults to 0.5%. It protects the minimum amounts accepted by the router; it does not protect against choosing a bad initial price for a new pool. For a new pool, independently calculate and approve the initial ratio before enabling execution. The script does not lock or burn LP tokens. The LP recipient controls the resulting liquidity position and must be deliberately selected.
 
 No mainnet liquidity script has been executed. The script is not a recommendation for the initial price or liquidity size.
 
