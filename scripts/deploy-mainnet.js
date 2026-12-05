@@ -73,8 +73,16 @@ async function main() {
   console.log("Estimated deployment gas:", estimatedGas.toString());
   console.log("Estimated deployment cost:", ethers.formatEther(estimatedDeploymentCost), "BNB");
   console.log("Required balance with 20% gas buffer:", ethers.formatEther(requiredBalance), "BNB");
-  if (deployerBalance < requiredBalance) {
-    throw new Error("Deployment signer does not have enough BNB for the estimated deployment cost plus a 20% buffer.");
+  const hasSufficientBalance = deployerBalance >= requiredBalance;
+  if (!hasSufficientBalance) {
+    const shortfall = requiredBalance - deployerBalance;
+    console.log("Preflight funding status: INSUFFICIENT BNB");
+    console.log("Additional BNB required including buffer:", ethers.formatEther(shortfall));
+    if (executeDeployment) {
+      throw new Error("Live deployment blocked: signer does not have enough BNB for the estimated deployment cost plus a 20% buffer.");
+    }
+  } else {
+    console.log("Preflight funding status: SUFFICIENT BNB");
   }
 
   console.log("Fixed supply:", "24000000 PIPU");
