@@ -5,6 +5,8 @@ on:
     branches: [main, feature/metamask-mainnet-launch-flow]
     paths:
       - 'scripts/check-testnet-allocation-rpc.js'
+      - 'swap-mainnet.html'
+      - 'swap-mainnet.js'
       - 'mainnet-launch.html'
       - 'mainnet-launch.js'
       - 'contracts/**'
