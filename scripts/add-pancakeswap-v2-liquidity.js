@@ -92,7 +92,7 @@ async function main() {
       ethers.provider.getBalance(signerAddress)
     ]);
 
-  if (symbol !== "PIPU" || decimals !== 18 || totalSupply !== ethers.parseEther("24000000")) {
+  if (symbol !== "PIPU" || decimals !== 18n || totalSupply !== ethers.parseEther("24000000")) {
     throw new Error("The token contract identity/supply check failed.");
   }
   if (ethers.getAddress(routerFactory) !== ethers.getAddress(FACTORY_ADDRESS)) {
