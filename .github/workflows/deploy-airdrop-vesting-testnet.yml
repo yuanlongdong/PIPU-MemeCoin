@@ -1,0 +1,82 @@
+name: Deploy PIPU Airdrop Vesting to BSC Testnet
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirmation:
+        description: Type DEPLOY PIPU VESTING TO BSC TESTNET
+        required: true
+        type: string
+      merkle_root:
+        description: Non-zero bytes32 Merkle root generated for chain 97 and this token
+        required: true
+        type: string
+      campaign_id:
+        description: Unique non-zero bytes32 campaign ID
+        required: true
+        type: string
+      total_allocation:
+        description: Total PIPU allocation in whole-token units (up to 18 decimals)
+        required: true
+        type: string
+      recovery_wallet:
+        description: Immutable wallet that receives unclaimed PIPU after the claim deadline
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pipu-airdrop-vesting-testnet-deployment
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require explicit testnet confirmation
+        env:
+          CONFIRMATION: ${{ inputs.confirmation }}
+        run: |
+          if [ "$CONFIRMATION" != "DEPLOY PIPU VESTING TO BSC TESTNET" ]; then
+            echo "Confirmation did not match. No deployment was performed."
+            exit 1
+          fi
+
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install locked dependencies
+        run: npm ci --include=optional --no-audit --no-fund
+
+      - name: Audit production dependencies
+        run: npm audit --omit=dev --audit-level=low
+
+      - name: Audit development tooling (critical threshold)
+        run: npm audit --audit-level=critical
+
+      - name: Compile contracts and run tests
+        run: |
+          npm run compile
+          npm test
+
+      - name: Check vesting deployment script
+        run: node --check scripts/deploy-airdrop-vesting.js
+
+      - name: Deploy vesting contract to BSC Testnet
+        env:
+          DEPLOYER_PRIVATE_KEY: ${{ secrets.PIPU_TESTNET_PRIVATE_KEY }}
+          BSC_TESTNET_RPC_URL: ${{ secrets.BSC_TESTNET_RPC_URL }}
+          PIPU_TOKEN_ADDRESS: "0x9953A02560669C2f057F74D9885e14BD4cA46485"
+          AIRDROP_MERKLE_ROOT: ${{ inputs.merkle_root }}
+          AIRDROP_CAMPAIGN_ID: ${{ inputs.campaign_id }}
+          AIRDROP_TOTAL_ALLOCATION: ${{ inputs.total_allocation }}
+          AIRDROP_RECOVERY_WALLET: ${{ inputs.recovery_wallet }}
+        run: npm run deploy:vesting:testnet
