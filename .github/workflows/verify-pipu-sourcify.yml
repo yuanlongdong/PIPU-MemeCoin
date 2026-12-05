@@ -36,7 +36,7 @@ jobs:
         run: npm ci --include=optional --no-audit --no-fund
 
       - name: Compile exact project sources
-        run: npm run compile
+        run: npx hardhat compile --build-profile production
 
       - name: Check verification script
         run: node --check scripts/verify-sourcify.js
