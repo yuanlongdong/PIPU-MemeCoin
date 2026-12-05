@@ -81,12 +81,45 @@ function addressLink(address) {
   return link;
 }
 function showStoredDeployment() {
-  const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
+  let saved;
+  try { saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null"); }
+  catch { saved = null; }
   if (!saved?.tokenAddress) return;
+  $("deploy").disabled = true;
+  $("liquidity").disabled = saved.status !== "confirmed";
   const node = $("deployment-result");
-  node.replaceChildren(document.createTextNode("已记录主网合约地址："), addressLink(saved.tokenAddress));
+  node.replaceChildren(
+    document.createTextNode(saved.status === "confirmed" ? "已确认的主网合约：" : "部署交易待核验，暂不允许重复部署："),
+    addressLink(saved.tokenAddress)
+  );
   if (saved.deployTx) node.append(document.createTextNode(" · "), txLink(saved.deployTx));
-  $("liquidity").disabled = false;
+}
+async function recoverPendingDeployment() {
+  let saved;
+  try { saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null"); }
+  catch { return; }
+  if (!saved?.tokenAddress || saved.status !== "pending" || !saved.deployTx || recipients.length !== 5) return;
+  const receipt = await provider.getTransactionReceipt(saved.deployTx);
+  if (!receipt) return;
+  if (receipt.status !== 1) {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...saved, status: "failed" }));
+    setResult("deployment-result", "部署交易失败。请先在 BscScan 核对回执，再决定是否重新部署。", "error");
+    return;
+  }
+  const code = await provider.getCode(saved.tokenAddress);
+  if (code === "0x") throw new Error("部署回执成功但合约代码暂不可读取，请稍后刷新核验");
+  const token = new ethers.Contract(saved.tokenAddress, TOKEN_ABI, provider);
+  const [symbol, decimals, supply] = await Promise.all([token.symbol(), token.decimals(), token.totalSupply()]);
+  if (symbol !== "PIPU" || decimals !== 18n || supply !== ethers.parseEther("24000000")) {
+    throw new Error("恢复核验失败：主网合约身份或供应量不匹配");
+  }
+  for (let i = 0; i < recipients.length; i++) {
+    if (await token.balanceOf(recipients[i]) !== EXPECTED[i].amount) {
+      throw new Error("恢复核验失败：分配余额不匹配");
+    }
+  }
+  localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...saved, status: "confirmed" }));
+  showStoredDeployment();
 }
 async function rpc(url, method, params) {
   const response = await fetch(url, {
@@ -135,7 +168,10 @@ async function loadRecipients() {
         row.append(label, value);
         root.append(row);
       });
-      if (account) $("deploy").disabled = false;
+      if (account) {
+        $("deploy").disabled = Boolean(JSON.parse(localStorage.getItem(STORAGE_KEY) || "null")?.tokenAddress);
+        await recoverPendingDeployment();
+      }
       return;
     } catch (error) {
       errors.push(error?.message || String(error));
@@ -189,9 +225,10 @@ async function connectWallet() {
     $("wallet").textContent = "已连接：" + account;
     $("connect").textContent = "钱包已连接";
     await refreshWallet();
-    if (recipients.length === 5) $("deploy").disabled = false;
+    if (recipients.length === 5) $("deploy").disabled = Boolean(JSON.parse(localStorage.getItem(STORAGE_KEY) || "null")?.tokenAddress);
     setStatus("已连接 BNB Smart Chain 主网。请核对下面五个分配地址。", "success");
     showStoredDeployment();
+    await recoverPendingDeployment();
   } catch (error) {
     setStatus(error?.shortMessage || error?.message || "钱包连接失败", "error");
   }
