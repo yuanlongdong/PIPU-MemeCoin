@@ -24,9 +24,16 @@ on:
         required: false
         default: "50"
         type: string
+  push:
+    paths:
+      - ".github/workflows/trigger-pipu-testnet-liquidity"
 
 permissions:
   contents: read
+
+concurrency:
+  group: pipu-testnet-liquidity
+  cancel-in-progress: false
 
 jobs:
   add-liquidity:
@@ -47,11 +54,11 @@ jobs:
         run: node --check scripts/add-pancakeswap-v2-liquidity.js
       - name: Add liquidity on BSC testnet
         env:
-          DEPLOYER_PRIVATE_KEY: ${{ (secrets.PIPU_LIQUIDITY_PRIVATE_KEY || secrets.PIPU_TESTNET_PRIVATE_KEY) }}
+          DEPLOYER_PRIVATE_KEY: ${{ secrets.PIPU_LIQUIDITY_PRIVATE_KEY || secrets.PIPU_TESTNET_PRIVATE_KEY }}
           BSC_TESTNET_RPC_URL: ${{ secrets.BSC_TESTNET_RPC_URL }}
-          CONFIRM_POOL_CREATION: ${{ inputs.confirmation }}
-          PIPU_LIQUIDITY_AMOUNT: ${{ inputs.pipu_amount }}
-          TBNB_LIQUIDITY_AMOUNT: ${{ inputs.tbnb_amount }}
+          CONFIRM_POOL_CREATION: ${{ github.event_name == 'push' && 'CREATE PIPU/TBNB POOL ON BSC TESTNET' || inputs.confirmation }}
+          PIPU_LIQUIDITY_AMOUNT: ${{ github.event_name == 'push' && '10000' || inputs.pipu_amount }}
+          TBNB_LIQUIDITY_AMOUNT: ${{ github.event_name == 'push' && '0.01' || inputs.tbnb_amount }}
           LP_RECIPIENT: ${{ inputs.lp_recipient }}
-          LIQUIDITY_SLIPPAGE_BPS: ${{ inputs.slippage_bps }}
+          LIQUIDITY_SLIPPAGE_BPS: ${{ github.event_name == 'push' && '50' || inputs.slippage_bps }}
         run: npm run liquidity:add:testnet
