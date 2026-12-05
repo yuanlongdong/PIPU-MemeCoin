@@ -74,7 +74,7 @@ No mainnet liquidity script has been executed. The script is not a recommendatio
 
 The manual workflow `.github/workflows/mainnet-preflight.yml` runs the same read-only deployment check inside GitHub Actions. Configure the repository settings before running it:
 
-- Repository **Settings → Secrets and variables → Actions → Variables**: add `PIPU_MAINNET_DEPLOYER_ADDRESS` with the public deployer wallet address.
+- Repository **Settings → Secrets and variables → Actions → Variables**: add `PIPU_MAINNET_DEPLOYER_ADDRESS` with the public deployer wallet address, plus `LIQUIDITY_RECIPIENT`, `COMMUNITY_RECIPIENT`, `ECOSYSTEM_RECIPIENT`, `TREASURY_RECIPIENT`, and `MARKETING_RECIPIENT` with the five intended allocation addresses. These are public wallet addresses, not private keys; use the same long-term addresses as the testnet allocation.
 - Optionally add `BSC_MAINNET_RPC_URL` under **Secrets** to use a trusted BSC mainnet RPC provider. If omitted, the workflow uses the public endpoint configured in `hardhat.config.js`.
 - Open **Actions → BSC Mainnet Read-only Preflight → Run workflow**.
 
