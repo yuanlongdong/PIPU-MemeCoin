@@ -82,7 +82,7 @@ The workflow grants only `contents: read`, is manually triggered, and forces `PI
 
 ## Deployment guard
 
-The `deploy:check:mainnet` command is read-only by default. It estimates deployment gas using the configured mainnet RPC and checks the public deployer address balance against the estimated cost plus a 20% buffer. Set `PIPU_MAINNET_DEPLOYER_ADDRESS` to that public address; no private key is needed for read-only preflight. A private key is required only when live deployment is explicitly enabled. The `deploy:mainnet` command also remains read-only unless both of these variables are explicitly set:
+The `deploy:check:mainnet` command is read-only by default. It estimates deployment gas using the configured mainnet RPC and checks the public deployer address balance against estimated deployment cost plus a 20% buffer and the configured retained BNB reserve (default 0.0125 BNB). The same reserve is enforced by the liquidity preflight after the requested contribution and estimated gas. Set `PIPU_MAINNET_DEPLOYER_ADDRESS` to that public address; no private key is needed for read-only preflight. A private key is required only when live deployment is explicitly enabled. The `deploy:mainnet` command also remains read-only unless both of these variables are explicitly set:
 
 ```text
 PIPU_MAINNET_DEPLOY_EXECUTE=true
