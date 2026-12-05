@@ -1,5 +1,4 @@
 import { ethers } from "https://cdn.jsdelivr.net/npm/ethers@6.13.5/+esm";
-import { createChart } from "https://cdn.jsdelivr.net/npm/lightweight-charts@4.2.2/+esm";
 
 const CHAIN_ID = 97;
 const CHAIN_HEX = "0x61";
@@ -59,41 +58,26 @@ const seenLogIds = new Set();
 const blockTimes = new Map();
 let volumeSeries;
 if (chartNode) {
-  chart = createChart(chartNode, {
-    width: chartNode.clientWidth || 320,
-    height: chartNode.clientHeight || 280,
-    layout: { background: { color: "#1b0b34" }, textColor: "#cbb5df" },
-    grid: { vertLines: { color: "#35204c" }, horzLines: { color: "#35204c" } },
-    rightPriceScale: { borderColor: "#57317b" },
-    timeScale: { borderColor: "#57317b", timeVisible: true, secondsVisible: false },
-    crosshair: { mode: 0 }
-  });
-  candleSeries = chart.addCandlestickSeries({
-    upColor: "#36c98a", downColor: "#ef647c",
-    borderUpColor: "#36c98a", borderDownColor: "#ef647c",
-    wickUpColor: "#36c98a", wickDownColor: "#ef647c",
-    priceFormat: { type: "price", precision: 10, minMove: 0.0000000001 }
-  });
-  volumeSeries = chart.addHistogramSeries({
-    priceFormat: { type: "volume" },
-    priceScaleId: "volume",
-    color: "#36c98a",
-    priceLineVisible: false,
-    lastValueVisible: false
-  });
-  chart.priceScale("volume").applyOptions({
-    scaleMargins: { top: 0.82, bottom: 0 },
-    borderVisible: false
-  });
-  new ResizeObserver(() => chart.applyOptions({ width: chartNode.clientWidth })).observe(chartNode);
-  document.querySelectorAll("[data-period]").forEach(button => button.addEventListener("click", () => {
-    chartPeriod = Number(button.dataset.period);
-    document.querySelectorAll("[data-period]").forEach(item => item.classList.toggle("active", item === button));
-    loadCandles();
-  }));
+  if (!window.klinecharts?.init) {
+    chartNote.textContent = "KLineChart failed to load. Check your network connection and reload.";
+  } else {
+    chart = window.klinecharts.init(chartNode);
+    chart.setStyles("dark");
+    chart.setTimezone("UTC");
+    chart.setPriceVolumePrecision(10, 2);
+    chart.createIndicator("VOL", false, { height: 72 });
+    if (window.ResizeObserver) {
+      new ResizeObserver(() => chart.resize()).observe(chartNode);
+    }
+    document.querySelectorAll("[data-period]").forEach(button => button.addEventListener("click", () => {
+      chartPeriod = Number(button.dataset.period);
+      document.querySelectorAll("[data-period]").forEach(item => item.classList.toggle("active", item === button));
+      loadCandles(true);
+    }));
+  }
 }
 async function loadCandles(force = false) {
-  if (!chart || !candleSeries) return;
+  if (!chart) return;
   // Never drop a refresh requested after a confirmed swap or timeframe change.
   if (chartLoading) {
     chartRefreshQueued = true;
@@ -192,12 +176,17 @@ async function loadCandles(force = false) {
     }
 
     const data = [...candles.values()].sort((a, b) => a.time - b.time);
-    candleSeries.setData(data.map(({ volume, ...candle }) => candle));
-    volumeSeries.setData(data.map(candle => ({
-      time: candle.time,
-      value: candle.volume,
-      color: candle.close >= candle.open ? "rgba(54,201,138,0.48)" : "rgba(239,100,124,0.48)"
+    // KLineChart handles candlesticks, volume bars, scaling, crosshair and touch gestures.
+    // Its v9 data contract uses millisecond timestamps.
+    chart.applyNewData(data.map(candle => ({
+      timestamp: candle.time * 1000,
+      open: candle.open,
+      high: candle.high,
+      low: candle.low,
+      close: candle.close,
+      volume: candle.volume
     })));
+    chart.scrollToRealTime();
 
     if (data.length) {
       const last = data[data.length - 1];
@@ -205,7 +194,7 @@ async function loadCandles(force = false) {
       chartNote.textContent = cachedTrades.length + " real on-chain swap(s) · " + data.length +
         " candle(s) · volume shown in PIPU. Scanned through block " +
         Math.max(scannedThrough, lastScannedBlock).toLocaleString() + ".";
-      if (!chartLoaded) chart.timeScale().fitContent();
+      if (!chartLoaded) chart.scrollToRealTime();
     } else {
       chartPrice.textContent = "No trades yet";
       chartNote.textContent = "No Swap events found for this pool through block " +
