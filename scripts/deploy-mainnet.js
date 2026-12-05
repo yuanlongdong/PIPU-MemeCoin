@@ -1,6 +1,6 @@
 import "dotenv/config";
 import { network } from "hardhat";
-import { validateDistinctRecipients } from "./mainnet-validation.js";
+import { parseGasReserveBnb, validateDistinctRecipients } from "./mainnet-validation.js";
 
 const MAINNET_CONFIRMATION = "I_UNDERSTAND_MAINNET_DEPLOYMENT_IS_IRREVERSIBLE";
 
@@ -64,7 +64,9 @@ async function main() {
     throw new Error("Unable to read a usable gas price from the configured BNB mainnet RPC.");
   }
   const estimatedDeploymentCost = estimatedGas * gasPrice;
-  const requiredBalance = estimatedDeploymentCost * 120n / 100n;
+  const gasReserveText = process.env.PIPU_MAINNET_GAS_RESERVE_BNB?.trim() || "0.0125";
+  const gasReserve = parseGasReserveBnb(gasReserveText);
+  const requiredBalance = estimatedDeploymentCost * 120n / 100n + gasReserve;
 
   console.log("Network:", networkName);
   console.log("Chain ID:", currentNetwork.chainId.toString());
@@ -72,14 +74,15 @@ async function main() {
   console.log("Signer BNB balance:", ethers.formatEther(deployerBalance));
   console.log("Estimated deployment gas:", estimatedGas.toString());
   console.log("Estimated deployment cost:", ethers.formatEther(estimatedDeploymentCost), "BNB");
-  console.log("Required balance with 20% gas buffer:", ethers.formatEther(requiredBalance), "BNB");
+  console.log("Minimum BNB to retain after deployment:", ethers.formatEther(gasReserve), "BNB");
+  console.log("Required balance (deployment gas + 20% buffer + retained reserve):", ethers.formatEther(requiredBalance), "BNB");
   const hasSufficientBalance = deployerBalance >= requiredBalance;
   if (!hasSufficientBalance) {
     const shortfall = requiredBalance - deployerBalance;
     console.log("Preflight funding status: INSUFFICIENT BNB");
-    console.log("Additional BNB required including buffer:", ethers.formatEther(shortfall));
+    console.log("Additional BNB required including buffer and retained reserve:", ethers.formatEther(shortfall));
     if (executeDeployment) {
-      throw new Error("Live deployment blocked: signer does not have enough BNB for the estimated deployment cost plus a 20% buffer.");
+      throw new Error("Live deployment blocked: signer must cover estimated deployment gas, a 20% buffer, and the configured retained BNB reserve.");
     }
   } else {
     console.log("Preflight funding status: SUFFICIENT BNB");
