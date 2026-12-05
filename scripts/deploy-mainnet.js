@@ -44,10 +44,31 @@ async function main() {
   const deployerAddress = await deployer.getAddress();
   const deployerBalance = await ethers.provider.getBalance(deployerAddress);
 
+  const Factory = await ethers.getContractFactory("PIPU", deployer);
+  const deploymentRequest = await Factory.getDeployTransaction(...recipients);
+  const estimatedGas = await ethers.provider.estimateGas({
+    ...deploymentRequest,
+    from: deployerAddress
+  });
+  const feeData = await ethers.provider.getFeeData();
+  const gasPrice = feeData.maxFeePerGas ?? feeData.gasPrice;
+  if (gasPrice === null) {
+    throw new Error("Unable to read a usable gas price from the configured BNB mainnet RPC.");
+  }
+  const estimatedDeploymentCost = estimatedGas * gasPrice;
+  const requiredBalance = estimatedDeploymentCost * 120n / 100n;
+
   console.log("Network:", networkName);
   console.log("Chain ID:", currentNetwork.chainId.toString());
   console.log("Deployment signer:", deployerAddress);
   console.log("Signer BNB balance:", ethers.formatEther(deployerBalance));
+  console.log("Estimated deployment gas:", estimatedGas.toString());
+  console.log("Estimated deployment cost:", ethers.formatEther(estimatedDeploymentCost), "BNB");
+  console.log("Required balance with 20% gas buffer:", ethers.formatEther(requiredBalance), "BNB");
+  if (deployerBalance < requiredBalance) {
+    throw new Error("Deployment signer does not have enough BNB for the estimated deployment cost plus a 20% buffer.");
+  }
+
   console.log("Fixed supply:", "24000000 PIPU");
   console.log("Allocation recipients:", recipients);
   console.log("Execution mode:", executeDeployment ? "LIVE DEPLOYMENT ENABLED" : "READ-ONLY PREFLIGHT");
@@ -57,7 +78,6 @@ async function main() {
     return;
   }
 
-  const Factory = await ethers.getContractFactory("PIPU", deployer);
   const token = await Factory.deploy(...recipients);
   await token.waitForDeployment();
 
