@@ -62,7 +62,34 @@ if (chartNode) {
     chartNote.textContent = "KLineChart failed to load. Check your network connection and reload.";
   } else {
     chart = window.klinecharts.init(chartNode);
-    chart.setStyles("dark");
+    chart.setStyles({
+      grid: {
+        horizontal: { color: "#35204c" },
+        vertical: { color: "#35204c" }
+      },
+      candle: {
+        bar: {
+          upColor: "#36c98a", downColor: "#ef647c", noChangeColor: "#a98cbd",
+          upBorderColor: "#36c98a", downBorderColor: "#ef647c", noChangeBorderColor: "#a98cbd",
+          upWickColor: "#36c98a", downWickColor: "#ef647c", noChangeWickColor: "#a98cbd"
+        }
+      },
+      xAxis: {
+        axisLine: { color: "#57317b" },
+        tickText: { color: "#cbb5df" },
+        tickLine: { color: "#57317b" }
+      },
+      yAxis: {
+        axisLine: { color: "#57317b" },
+        tickText: { color: "#cbb5df" },
+        tickLine: { color: "#57317b" }
+      },
+      separator: { color: "#57317b" },
+      crosshair: {
+        horizontal: { line: { color: "#8866a8" }, text: { backgroundColor: "#6b2bb2" } },
+        vertical: { line: { color: "#8866a8" }, text: { backgroundColor: "#6b2bb2" } }
+      }
+    });
     chart.setTimezone("UTC");
     chart.setPriceVolumePrecision(10, 2);
     chart.createIndicator("VOL", false, { height: 72 });
