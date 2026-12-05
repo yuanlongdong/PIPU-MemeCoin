@@ -67,3 +67,4 @@ The English-only static website is in `website/`. To publish it, enable GitHub P
 - [Security scope and launch checklist](docs/SECURITY.md)
 - [Roadmap](docs/ROADMAP.md)
 - [Testnet deployment guide](docs/DEPLOYMENT.md)
+- [PancakeSwap testnet liquidity guide](docs/LIQUIDITY_TESTNET.md)
