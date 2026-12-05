@@ -34,7 +34,11 @@ let injectedProvider;
 let signer;
 let account = "";
 let quoteTimer;
-const readProvider = new ethers.JsonRpcProvider(RPC);
+// BSC Testnet public RPC may return incomplete JSON-RPC batches. Disable
+// ethers batching so every request receives its own response.
+const readProvider = new ethers.JsonRpcProvider(RPC, undefined, {
+  batchMaxCount: 1
+});
 const readRouter = new ethers.Contract(ROUTER, routerAbi, readProvider);
 
 const PAIR = "0x2172c2ac80ece694f684cbdfa679c74b82307e36";
