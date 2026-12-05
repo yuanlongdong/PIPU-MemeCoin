@@ -39,7 +39,8 @@ export default defineConfig({
     bscMainnet: {
       type: "http",
       chainType: "generic",
-      url: process.env.BSC_MAINNET_RPC_URL || "https://bsc-dataseed.binance.org",
+      // Official public BNB Chain endpoint; override with a trusted provider if needed.
+      url: process.env.BSC_MAINNET_RPC_URL || "https://bsc-dataseed.bnbchain.org",
       chainId: 56,
       accounts: deployerKey ? [deployerKey] : []
     }
