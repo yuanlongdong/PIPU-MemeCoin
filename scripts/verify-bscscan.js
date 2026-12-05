@@ -23,7 +23,8 @@ async function findJsonFiles(directory) {
 
 async function apiRequest(params, method = "POST") {
   const body = new URLSearchParams({ ...params, chainid: chainId, apikey: apiKey });
-  const response = await fetch(apiUrl, {
+  const url = method === "GET" ? apiUrl + "?" + body.toString() : apiUrl;
+  const response = await fetch(url, {
     method,
     headers: { "Content-Type": "application/x-www-form-urlencoded" },
     ...(method === "POST" ? { body } : { }),
@@ -72,6 +73,7 @@ async function main() {
     contractname: `${sourceName}:PIPU`,
     compilerversion: `v${selected.solcLongVersion}`,
     constructorArguments,
+    constructorArguements: constructorArguments,
   };
 
   console.log("Submitting PIPU mainnet source to BscScan/Etherscan V2.");
@@ -118,9 +120,10 @@ async function main() {
       console.log("BSCSCAN_VERIFIED:", JSON.stringify({ chainId, address, result }));
       return;
     }
-    if (status.status === "0" || /^fail/i.test(result)) {
+    if (/^fail/i.test(result)) {
       throw new Error(`BscScan verification failed: ${JSON.stringify(status)}`);
     }
+    if (/pending in queue|queued|in progress/i.test(result)) continue;
   }
   throw new Error("BscScan verification is still pending after 3 minutes; check the GUID in the BscScan verification status page.");
 }
