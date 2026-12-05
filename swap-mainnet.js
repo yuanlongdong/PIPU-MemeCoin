@@ -3,7 +3,7 @@ import { ethers } from "https://cdn.jsdelivr.net/npm/ethers@6.13.5/+esm";
 const CHAIN_ID = 56;
 const CHAIN_HEX = "0x38";
 const RPC = "https://bsc-dataseed.bnbchain.org";
-const PAIR = "0xbc6ED2258A0A62C10fc4702F8ffb1BC4B8338569";
+const PAIR = "0xbc6ed2258a0a62c10fc4702f8ffb1bc4b8338569";
 const ROUTER = "0x10ED43C718714eb63d5aA57B78B54704E256024E";
 const FACTORY = "0xcA143Ce32Fe78f1f7019d7d551a6402fC5350c73";
 const WBNB = "0xbb4CdB9CBd36B01bD1cBaEBF2De08d9173bc095c";
@@ -44,7 +44,7 @@ async function ensureMainnet(){
   const chain=await injected.request({method:"eth_chainId"});
   if(chain===CHAIN_HEX)return;
   try{await injected.request({method:"wallet_switchEthereumChain",params:[{chainId:CHAIN_HEX}]});}
-  catch(e){if(e.code!==4902)throw e;await injected.request({method:"wallet_addEthereumChain",params:[{chainId:CHAIN_HEX,chainName:"BNB Smart Chain",nativeCurrency:{name:"BNB",symbol:"BNB",decimals:18},rpcUrls:[RPC],blockExplorerUrls:["https://bscscan.com"]}]});}
+  catch(e){if(e.code!==4902)throw e;await injected.request({method:"wallet_addEthereumChain",params:[{chainId:CHAIN_HEX,chainName:"BNB Smart Chain",nativeCurrency:{name:"BNB",symbol:"BNB",decimals:18},rpcUrls:[RPC]}]});}
 }
 async function validatePool(){
   const pairContract=new ethers.Contract(PAIR,pairAbi,provider);
@@ -64,6 +64,7 @@ async function validatePool(){
   const r0=BigInt(reserves[0]),r1=BigInt(reserves[1]);
   reservePipu=a0.toLowerCase()===tokenAddress.toLowerCase()?r0:r1;
   reserveWbnb=a0.toLowerCase()===WBNB.toLowerCase()?r0:r1;
+  if(reservePipu===0n||reserveWbnb===0n)throw new Error("流动性池储备为零，已停止交易。");
   $("pipu-reserve").textContent=fmt(reservePipu)+" PIPU";
   $("bnb-reserve").textContent=fmt(reserveWbnb)+" BNB";
   $("pool-state").textContent="链上校验通过";
