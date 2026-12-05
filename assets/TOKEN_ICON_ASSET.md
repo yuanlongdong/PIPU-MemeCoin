@@ -1,19 +1,20 @@
 # PIPU token icon asset
 
-## Source and format
+## Source and current files
 
-- Source artwork: `website/assets/pipu-mascot.webp` on `main` (the existing official website mascot).
-- `token-logo.svg` is an SVG with a 32×32 canvas. It embeds the exact source WebP bytes and scales the mascot proportionally; it does not redraw or replace the artwork.
-- The SVG format and 32×32 dimensions match BscScan's published token-logo criteria: SVG 32×32 or PNG 64×64.
-- Public source URL after this change is merged to `main`: `https://raw.githubusercontent.com/yuanlongdong/PIPU-MemeCoin/main/assets/token-logo.svg`.
+- Source artwork: `website/assets/pipu-mascot.webp` on `main`, the existing official website mascot.
+- `pipu-mascot.webp` is copied from the existing official mascot without changing the artwork.
+- `token-logo.svg` is a 32×32 SVG wrapper that embeds the original WebP bytes as a data URI and scales the mascot proportionally.
+- **Compatibility is not verified.** An SVG containing an embedded WebP data URI may render in browsers, but this does not establish that BscScan or wallet token-list processors accept it. Do not describe this SVG as a confirmed BscScan-ready logo.
+- A standalone PNG export has not yet been produced or validated. Do not submit the current SVG as a confirmed final asset.
 
 ## BscScan submission prerequisites
 
-BscScan's official process requires:
+BscScan's token information process is separate from preparing an image. Before submitting:
 1. Deploy the token contract on BNB Smart Chain mainnet.
 2. Verify and publish the deployed contract source code on BscScan.
-3. Sign in to BscScan and verify ownership of the mainnet contract address.
-4. Submit the token information update request with the public logo URL and accurate project information. BscScan reviews submissions before publishing.
+3. Sign in to BscScan and complete its contract-address ownership verification.
+4. Submit the token information update request with a publicly accessible logo URL and accurate project information. Follow the current upload requirements shown by BscScan at submission time.
 
 Official references:
 - https://info.bscscan.com/how-to-update-token-info/
