@@ -35,6 +35,13 @@ export default defineConfig({
       url: process.env.BSC_TESTNET_RPC_URL || "https://bsc-testnet-dataseed.bnbchain.org",
       chainId: 97,
       accounts: deployerKey ? [deployerKey] : []
+    },
+    bscMainnet: {
+      type: "http",
+      chainType: "generic",
+      url: process.env.BSC_MAINNET_RPC_URL || "https://bsc-dataseed.binance.org",
+      chainId: 56,
+      accounts: deployerKey ? [deployerKey] : []
     }
   },
   test: { mocha: { timeout: 60000 } }
