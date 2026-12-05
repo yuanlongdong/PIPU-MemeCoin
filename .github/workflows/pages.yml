@@ -47,6 +47,7 @@ jobs:
         run: npm ci
       - name: Compile PIPU deployment artifact
         run: |
+          node --check mainnet-launch.js
           npx hardhat compile --build-profile production
           node --input-type=commonjs -e 'const fs=require("node:fs"); const a=JSON.parse(fs.readFileSync("artifacts/contracts/PIPU.sol/PIPU.json","utf8")); if(!a.abi || !a.bytecode || a.bytecode==="0x") throw new Error("PIPU artifact is incomplete"); fs.writeFileSync("pipu-contract-artifact.json",JSON.stringify({abi:a.abi,bytecode:a.bytecode}));'
           rm -rf node_modules artifacts cache
