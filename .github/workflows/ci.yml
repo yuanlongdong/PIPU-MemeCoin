@@ -28,6 +28,8 @@ jobs:
         run: node -e "require('@nomicfoundation/edr'); console.log('EDR native runtime loaded')"
       - name: Compile contracts
         run: npm run compile
+      - name: Compile production deployment profile
+        run: npx hardhat compile --build-profile production
       - name: Run tests
         run: npm test
       - name: Check deployment and Merkle generator script syntax
