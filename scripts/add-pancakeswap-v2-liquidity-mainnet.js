@@ -114,9 +114,15 @@ async function main() {
   if (tokenBalance < pipuAmount) {
     throw new Error(`Insufficient PIPU. Liquidity signer has ${ethers.formatEther(tokenBalance)}, requested ${pipuAmountText}.`);
   }
-  const gasReserve = ethers.parseEther("0.003");
+  // Keep a configurable native-token reserve for approval and liquidity transactions.
+  // This is a user-selected safety floor, not a live gas-cost estimate.
+  const gasReserveText = process.env.PIPU_MAINNET_GAS_RESERVE_BNB?.trim() || "0.003";
+  if (!/^\\d+(\\.\\d{1,18})?$/.test(gasReserveText)) {
+    throw new Error("PIPU_MAINNET_GAS_RESERVE_BNB must be a non-negative decimal with at most 18 decimal places.");
+  }
+  const gasReserve = ethers.parseEther(gasReserveText);
   if (nativeBalance < bnbAmount + gasReserve) {
-    throw new Error(`Insufficient BNB. Signer has ${ethers.formatEther(nativeBalance)}; needs contribution plus 0.003 BNB gas reserve.`);
+    throw new Error(`Insufficient BNB. Signer has ${ethers.formatEther(nativeBalance)}; needs contribution plus ${gasReserveText} BNB configured gas reserve.`);
   }
 
   // Match PancakeSwap V2 Router02's _addLiquidity amount-selection logic.
