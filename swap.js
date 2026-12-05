@@ -52,6 +52,7 @@ let chart;
 let candleSeries;
 let chartLoaded = false;
 let chartLoading = false;
+let chartRefreshQueued = false;
 let lastScannedBlock = PAIR_CREATED_BLOCK - 1;
 const cachedTrades = [];
 const seenLogIds = new Set();
@@ -92,23 +93,40 @@ if (chartNode) {
   }));
 }
 async function loadCandles(force = false) {
-  if (!chart || !candleSeries || chartLoading) return;
+  if (!chart || !candleSeries) return;
+  // Never drop a refresh requested after a confirmed swap or timeframe change.
+  if (chartLoading) {
+    chartRefreshQueued = true;
+    return;
+  }
   chartLoading = true;
   try {
     const latestBlock = await readProvider.getBlockNumber();
-    // Re-scan a small overlap so temporarily delayed RPC log indexing cannot hide a fresh trade.
-    const firstBlock = Math.max(PAIR_CREATED_BLOCK, lastScannedBlock - 12);
-    const chunkSize = 1500;
+    // Re-scan a small overlap to tolerate RPC indexing delays; log IDs prevent duplicates.
+    let from = Math.max(PAIR_CREATED_BLOCK, lastScannedBlock - 12);
     let scannedThrough = lastScannedBlock;
-    for (let from = firstBlock; from <= latestBlock; from += chunkSize) {
-      const to = Math.min(from + chunkSize - 1, latestBlock);
-      chartNote.textContent = "Reading on-chain swaps · blocks " + from.toLocaleString() + "–" + to.toLocaleString() + "…";
-      const logs = await readProvider.getLogs({
-        address: PAIR,
-        topics: [swapTopic],
-        fromBlock: from,
-        toBlock: to
-      });
+    while (from <= latestBlock) {
+      let chunkSize = 1500;
+      let to;
+      let logs;
+      // Some public RPC nodes impose getLogs range limits. Adaptively shrink the range.
+      while (true) {
+        to = Math.min(from + chunkSize - 1, latestBlock);
+        chartNote.textContent = "Reading on-chain swaps · blocks " + from.toLocaleString() + "–" + to.toLocaleString() + "…";
+        try {
+          logs = await readProvider.getLogs({
+            address: PAIR,
+            topics: [swapTopic],
+            fromBlock: from,
+            toBlock: to
+          });
+          break;
+        } catch (rpcError) {
+          if (chunkSize <= 100) throw rpcError;
+          chunkSize = Math.max(100, Math.floor(chunkSize / 2));
+        }
+      }
+
       for (const log of logs) {
         const logId = log.transactionHash + ":" + (log.index ?? 0);
         if (seenLogIds.has(logId)) continue;
@@ -141,6 +159,7 @@ async function loadCandles(force = false) {
       }
       scannedThrough = to;
       lastScannedBlock = to;
+      from = to + 1;
     }
 
     cachedTrades.sort((a, b) => a.blockNumber - b.blockNumber || a.logIndex - b.logIndex);
@@ -198,6 +217,11 @@ async function loadCandles(force = false) {
       ". Scanned through block " + lastScannedBlock.toLocaleString() + ".";
   } finally {
     chartLoading = false;
+    // If a swap finished while a poll was running, immediately run one more scan.
+    if (chartRefreshQueued) {
+      chartRefreshQueued = false;
+      setTimeout(() => loadCandles(true), 0);
+    }
   }
 }
 if (chart) {
