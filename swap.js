@@ -72,34 +72,8 @@ if (chartNode) {
     if (!chart || typeof chart.applyNewData !== "function") {
       throw new Error("KLineChart API mismatch: applyNewData is unavailable");
     }
-    chart.setStyles({
-      grid: {
-        horizontal: { color: "#35204c" },
-        vertical: { color: "#35204c" }
-      },
-      candle: {
-        bar: {
-          upColor: "#36c98a", downColor: "#ef647c", noChangeColor: "#a98cbd",
-          upBorderColor: "#36c98a", downBorderColor: "#ef647c", noChangeBorderColor: "#a98cbd",
-          upWickColor: "#36c98a", downWickColor: "#ef647c", noChangeWickColor: "#a98cbd"
-        }
-      },
-      xAxis: {
-        axisLine: { color: "#57317b" },
-        tickText: { color: "#cbb5df" },
-        tickLine: { color: "#57317b" }
-      },
-      yAxis: {
-        axisLine: { color: "#57317b" },
-        tickText: { color: "#cbb5df" },
-        tickLine: { color: "#57317b" }
-      },
-      separator: { color: "#57317b" },
-      crosshair: {
-        horizontal: { line: { color: "#8866a8" }, text: { backgroundColor: "#6b2bb2" } },
-        vertical: { line: { color: "#8866a8" }, text: { backgroundColor: "#6b2bb2" } }
-      }
-    });
+    // Use KLineChart's built-in dark preset; custom style overrides removed
+    // to avoid passing an incompatible nested style shape to v9.8.12.
     chart.setPriceVolumePrecision(10, 2);
     chart.createIndicator("VOL", false, { height: 72 });
     if (window.ResizeObserver) {
