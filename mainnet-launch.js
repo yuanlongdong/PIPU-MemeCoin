@@ -147,13 +147,35 @@ async function rpc(url, method, params) {
   if (data.error) throw new Error(data.error.message || "RPC error");
   return data.result;
 }
+async function findContractDeploymentBlock(url) {
+  const latestHex = await rpc(url, "eth_blockNumber", []);
+  let low = 0n;
+  let high = BigInt(latestHex);
+  const latestCode = await rpc(url, "eth_getCode", [TESTNET_TOKEN, latestHex]);
+  if (!latestCode || latestCode === "0x") {
+    throw new Error("当前 RPC 节点无法读取测试网 PIPU 合约代码");
+  }
+
+  // Locate the first block containing contract bytecode in O(log N) historical state reads.
+  while (low < high) {
+    const middle = (low + high) / 2n;
+    const code = await rpc(url, "eth_getCode", [TESTNET_TOKEN, "0x" + middle.toString(16)]);
+    if (code && code !== "0x") high = middle;
+    else low = middle + 1n;
+  }
+  return "0x" + low.toString(16);
+}
+
 async function loadRecipients() {
   const errors = [];
   for (const url of TESTNET_RPCS) {
     try {
+      // The five constructor mint events are emitted in the contract-creation block.
+      // Locate that block first instead of issuing an unbounded genesis-to-latest log query.
+      const deploymentBlock = await findContractDeploymentBlock(url);
       const logs = await rpc(url, "eth_getLogs", [{
-        fromBlock: "0x0",
-        toBlock: "latest",
+        fromBlock: deploymentBlock,
+        toBlock: deploymentBlock,
         address: TESTNET_TOKEN,
         topics: [TRANSFER_TOPIC, ZERO_TOPIC]
       }]);
@@ -193,7 +215,7 @@ async function loadRecipients() {
     }
   }
   $("recipients").textContent = "无法自动读取测试网分配地址：" + errors.join("；");
-  setStatus("无法验证五个测试网分配地址，已阻止部署。请稍后刷新重试。", "error");
+  setStatus("无法验证五个测试网分配地址。RPC 需支持历史 eth_getCode 查询；已阻止部署。", "error");
 }
 async function ensureMainnet() {
   const chainId = await injected.request({ method: "eth_chainId" });
