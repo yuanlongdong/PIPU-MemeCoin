@@ -15,7 +15,14 @@ async function getCreationTx() {
     signal: AbortSignal.timeout(15000)
   });
   if (!response.ok) throw new Error(`Sourcify HTTP ${response.status}`);
+  const cors = response.headers.get("access-control-allow-origin");
+  if (!cors || (cors !== "*" && cors !== "https://yuanlongdong.github.io")) {
+    throw new Error("Sourcify endpoint does not allow the GitHub Pages browser origin");
+  }
   const data = await response.json();
+  if (String(data.chainId) !== "97" || String(data.address || "").toLowerCase() !== TOKEN.toLowerCase()) {
+    throw new Error("Sourcify returned a mismatched chain or contract address");
+  }
   const txHash = data.deployment?.transactionHash;
   if (!txHash) throw new Error("Sourcify has no deployment transaction metadata: " + JSON.stringify(data).slice(0, 500));
   return txHash;
@@ -29,6 +36,10 @@ async function rpc(url, method, params) {
     signal: AbortSignal.timeout(15000)
   });
   if (!response.ok) throw new Error(`RPC HTTP ${response.status}`);
+  const cors = response.headers.get("access-control-allow-origin");
+  if (!cors || (cors !== "*" && cors !== "https://yuanlongdong.github.io")) {
+    throw new Error("RPC endpoint does not allow the GitHub Pages browser origin");
+  }
   const payload = await response.json();
   if (payload.error) throw new Error(payload.error.message || "JSON-RPC error");
   return payload.result;
