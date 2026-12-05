@@ -4,7 +4,7 @@ const CHAIN_ID = 97;
 const CHAIN_HEX = "0x61";
 const TOKEN = "0x9953A02560669C2f057F74D9885e14BD4cA46485";
 const ROUTER = "0x9Ac64Cc6e4415144C455BD8E4837Fea55603e5c3";
-const WBNB = "0xae13d989daC2f0dEbFf460aC112a837c89baa7cd";
+const WBNB = "0xae13d989dac2f0debff460ac112a837c89baa7cd";
 const RPC = "https://bsc-testnet-dataseed.bnbchain.org";
 const routerAbi = [
   "function getAmountsOut(uint256 amountIn,address[] path) view returns (uint256[] amounts)",
