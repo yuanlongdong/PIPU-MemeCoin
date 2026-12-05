@@ -273,7 +273,7 @@ async function main() {
     await approveTx.wait();
   }
 
-  const deadline = Math.floor(Date.now() / 1000) + 10 * 60;
+
   const tx = await routerWithSigner.addLiquidityETH(
     tokenAddress, pipuAmount, minPipu, minBnb, lpRecipient, deadline, { value: bnbAmount }
   );
