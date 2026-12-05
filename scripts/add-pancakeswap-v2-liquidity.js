@@ -4,7 +4,8 @@ import { network } from "hardhat";
 const TOKEN_ADDRESS = "0x9953A02560669C2f057F74D9885e14BD4cA46485";
 const ROUTER_ADDRESS = "0x9Ac64Cc6e4415144C455BD8E4837Fea55603e5c3";
 const FACTORY_ADDRESS = "0xb7926c0430afb07aa7defde6da862ae0bde767bc";
-const WBNB_ADDRESS = "0xae13d989daC2f0dEbFf460aC112a837C89baa7cd";
+// Lowercase form avoids ethers checksum rejection; getAddress() normalizes it at runtime.
+const WBNB_ADDRESS = "0xae13d989dac2f0debf460ac112a837c89baa7cd";
 
 const ERC20_ABI = [
   "function name() view returns (string)",
@@ -49,9 +50,7 @@ async function main() {
   if (!signer) throw new Error("No signer configured. Set DEPLOYER_PRIVATE_KEY in the GitHub secret/environment.");
   const signerAddress = await signer.getAddress();
   const lpRecipientRaw = process.env.LP_RECIPIENT?.trim() || signerAddress;
-  if (!ethers.isAddress(lpRecipientRaw)) {
-    throw new Error("LP_RECIPIENT is not a valid address.");
-  }
+  if (!ethers.isAddress(lpRecipientRaw)) throw new Error("LP_RECIPIENT is not a valid address.");
   const lpRecipient = ethers.getAddress(lpRecipientRaw);
   if (lpRecipient === ethers.ZeroAddress) throw new Error("LP_RECIPIENT cannot be the zero address.");
 
@@ -88,13 +87,8 @@ async function main() {
 
   const [symbol, decimals, totalSupply, routerFactory, routerWbnb, pairAddress, tokenBalance, nativeBalance] =
     await Promise.all([
-      token.symbol(),
-      token.decimals(),
-      token.totalSupply(),
-      router.factory(),
-      router.WETH(),
-      factory.getPair(TOKEN_ADDRESS, WBNB_ADDRESS),
-      token.balanceOf(signerAddress),
+      token.symbol(), token.decimals(), token.totalSupply(), router.factory(), router.WETH(),
+      factory.getPair(TOKEN_ADDRESS, WBNB_ADDRESS), token.balanceOf(signerAddress),
       ethers.provider.getBalance(signerAddress)
     ]);
 
@@ -118,14 +112,10 @@ async function main() {
   const pairExists = pairAddress !== ethers.ZeroAddress;
   if (pairExists) {
     const pair = new ethers.Contract(pairAddress, PAIR_ABI, ethers.provider);
-    const [reserves, token0, token1] = await Promise.all([
-      pair.getReserves(), pair.token0(), pair.token1()
-    ]);
-    const reserve0 = reserves[0];
-    const reserve1 = reserves[1];
+    const [reserves, token0, token1] = await Promise.all([pair.getReserves(), pair.token0(), pair.token1()]);
     const pipuIsToken0 = ethers.getAddress(token0) === ethers.getAddress(TOKEN_ADDRESS);
-    const reservePipu = pipuIsToken0 ? reserve0 : reserve1;
-    const reserveWbnb = pipuIsToken0 ? reserve1 : reserve0;
+    const reservePipu = pipuIsToken0 ? reserves[0] : reserves[1];
+    const reserveWbnb = pipuIsToken0 ? reserves[1] : reserves[0];
     if (reservePipu > 0n && reserveWbnb > 0n) {
       console.log("Existing pool reserves:", ethers.formatEther(reservePipu), "PIPU /", ethers.formatEther(reserveWbnb), "WBNB");
       console.log("Requested ratio may be constrained by the existing pool; min-amount checks protect against excessive mismatch.");
@@ -156,13 +146,7 @@ async function main() {
 
   const deadline = Math.floor(Date.now() / 1000) + 10 * 60;
   const tx = await router.addLiquidityETH(
-    TOKEN_ADDRESS,
-    pipuAmount,
-    minPipu,
-    minTbnb,
-    lpRecipient,
-    deadline,
-    { value: tbnbAmount }
+    TOKEN_ADDRESS, pipuAmount, minPipu, minTbnb, lpRecipient, deadline, { value: tbnbAmount }
   );
   console.log("Add-liquidity tx:", tx.hash);
   const receipt = await tx.wait();
@@ -171,9 +155,7 @@ async function main() {
   const finalPairAddress = await factory.getPair(TOKEN_ADDRESS, WBNB_ADDRESS);
   if (finalPairAddress === ethers.ZeroAddress) throw new Error("Transaction mined but pair lookup returned zero address.");
   const pair = new ethers.Contract(finalPairAddress, PAIR_ABI, ethers.provider);
-  const [reserves, token0, lpBalance] = await Promise.all([
-    pair.getReserves(), pair.token0(), pair.balanceOf(lpRecipient)
-  ]);
+  const [reserves, token0, lpBalance] = await Promise.all([pair.getReserves(), pair.token0(), pair.balanceOf(lpRecipient)]);
   const pipuIsToken0 = ethers.getAddress(token0) === ethers.getAddress(TOKEN_ADDRESS);
   const reservePipu = pipuIsToken0 ? reserves[0] : reserves[1];
   const reserveWbnb = pipuIsToken0 ? reserves[1] : reserves[0];
