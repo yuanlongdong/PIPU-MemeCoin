@@ -47,7 +47,7 @@ jobs:
         run: node --check scripts/add-pancakeswap-v2-liquidity.js
       - name: Add liquidity on BSC testnet
         env:
-          DEPLOYER_PRIVATE_KEY: ${{ secrets.PIPU_TESTNET_PRIVATE_KEY }}
+          DEPLOYER_PRIVATE_KEY: ${{ (secrets.PIPU_LIQUIDITY_PRIVATE_KEY || secrets.PIPU_TESTNET_PRIVATE_KEY) }}
           BSC_TESTNET_RPC_URL: ${{ secrets.BSC_TESTNET_RPC_URL }}
           CONFIRM_POOL_CREATION: ${{ inputs.confirmation }}
           PIPU_LIQUIDITY_AMOUNT: ${{ inputs.pipu_amount }}
