@@ -49,7 +49,7 @@ async function main() {
     if (file.endsWith(".output.json")) continue;
     const info = JSON.parse(await readFile(file, "utf8"));
     const sources = info.input?.sources ?? {};
-    const sourceName = Object.keys(sources).find((name) => name.toLowerCase().includes("pipu"));
+    const sourceName = Object.keys(sources).find((name) => name.endsWith("contracts/PIPU.sol") || name === "contracts/PIPU.sol");
     diagnostics.push({
       inputSourceNames: Object.keys(sources),
       sourceName,
@@ -57,11 +57,10 @@ async function main() {
     });
     if (sourceName && info.solcLongVersion) {
       selected = info;
-      // Hardhat 3 prefixes project-relative source names with "project/" in build-info.
-      // Sourcify's contract identifier uses the project-relative source path.
+      // Use the exact source key present in stdJsonInput.sources, including project/ if present.
+
       contractIdentifier = `${sourceName}:PIPU`;
-      const normalizedSourceName = sourceName.startsWith("project/") ? sourceName.slice("project/".length) : sourceName;
-      contractIdentifier = `${normalizedSourceName}:PIPU`;
+      contractIdentifier = `${sourceName}:PIPU`;
       break;
     }
   }
