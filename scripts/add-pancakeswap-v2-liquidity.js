@@ -152,8 +152,37 @@ async function main() {
   const receipt = await tx.wait();
   if (receipt.status !== 1) throw new Error("Add-liquidity transaction failed.");
 
-  const finalPairAddress = await factory.getPair(TOKEN_ADDRESS, WBNB_ADDRESS);
-  if (finalPairAddress === ethers.ZeroAddress) throw new Error("Transaction mined but pair lookup returned zero address.");
+  let finalPairAddress = await factory.getPair(TOKEN_ADDRESS, WBNB_ADDRESS);
+  if (finalPairAddress === ethers.ZeroAddress) {
+    // Some RPC backends briefly lag behind the transaction receipt. Recover the
+    // pair address from the Factory PairCreated event in this transaction.
+    const factoryInterface = new ethers.Interface([
+      "event PairCreated(address indexed token0,address indexed token1,address pair,uint256)"
+    ]);
+    for (const log of receipt.logs) {
+      if (log.address.toLowerCase() !== FACTORY_ADDRESS.toLowerCase()) continue;
+      try {
+        const parsed = factoryInterface.parseLog(log);
+        if (
+          parsed?.name === "PairCreated" &&
+          [parsed.args.token0, parsed.args.token1].some(
+            (address) => ethers.getAddress(address) === ethers.getAddress(TOKEN_ADDRESS)
+          ) &&
+          [parsed.args.token0, parsed.args.token1].some(
+            (address) => ethers.getAddress(address) === ethers.getAddress(WBNB_ADDRESS)
+          )
+        ) {
+          finalPairAddress = ethers.getAddress(parsed.args.pair);
+          break;
+        }
+      } catch {
+        // Ignore unrelated factory logs.
+      }
+    }
+  }
+  if (finalPairAddress === ethers.ZeroAddress) {
+    throw new Error("Liquidity transaction succeeded, but neither factory lookup nor PairCreated receipt event exposed the pair address. Verify the transaction before retrying.");
+  }
   const pair = new ethers.Contract(finalPairAddress, PAIR_ABI, ethers.provider);
   const [reserves, token0, lpBalance] = await Promise.all([pair.getReserves(), pair.token0(), pair.balanceOf(lpRecipient)]);
   const pipuIsToken0 = ethers.getAddress(token0) === ethers.getAddress(TOKEN_ADDRESS);
