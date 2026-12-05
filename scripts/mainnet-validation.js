@@ -19,7 +19,7 @@ export function parseSlippageBps(value, defaultValue = "50") {
   return bps;
 }
 
-export function parseGasReserveBnb(value, defaultValue = "0.003") {
+export function parseGasReserveBnb(value, defaultValue = "0.0125") {
   const raw = value === undefined || value === null || value.trim() === "" ? defaultValue : value.trim();
   return parseDecimalUnits(raw, 18, "PIPU_MAINNET_GAS_RESERVE_BNB", { allowZero: true });
 }
