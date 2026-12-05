@@ -46,7 +46,8 @@ The script requires all of the following:
 - `PIPU_MAINNET_TOKEN_ADDRESS`: the actual deployed PIPU mainnet contract; it has no testnet fallback.
 - `PIPU_MAINNET_LIQUIDITY_PRIVATE_KEY`: a protected secret for the wallet that holds the PIPU being contributed. Do not put it in source control or workflow inputs.
 - `PIPU_MAINNET_LIQUIDITY_AMOUNT` and `BNB_MAINNET_LIQUIDITY_AMOUNT`: amounts chosen after deciding the initial pool ratio.
-- `CONFIRM_MAINNET_POOL_CREATION=CREATE PIPU/BNB POOL ON BSC MAINNET`.
+- Read-only preflight is the default: `npm run liquidity:check:mainnet` performs RPC, contract, balance, and pair checks without sending transactions.
+- To permit actual transactions, explicitly set `PIPU_MAINNET_LIQUIDITY_EXECUTE=true` **and** `CONFIRM_MAINNET_POOL_CREATION=CREATE PIPU/BNB POOL ON BSC MAINNET`, then run `npm run liquidity:add:mainnet`.
 - Optional `PIPU_MAINNET_LP_RECIPIENT`; if omitted, LP tokens go to the liquidity signer.
 
 For a new pool, the contributed PIPU/BNB ratio establishes the initial pool price. For an existing pool, the requested amounts must be compatible with its reserve ratio or the minimum-amount checks will revert. The script does not lock or burn LP tokens. The LP recipient controls the resulting liquidity position and must be deliberately selected.
@@ -74,12 +75,13 @@ The separate `deploy:mainnet` command checks chain ID 56 and requires:
 CONFIRM_MAINNET_DEPLOYMENT=I_UNDERSTAND_MAINNET_DEPLOYMENT_IS_IRREVERSIBLE
 ```
 
-The separate `liquidity:add:mainnet` command checks chain ID 56 and requires:
+The `liquidity:check:mainnet` command is read-only by default and never sends approval or liquidity transactions. The `liquidity:add:mainnet` command also remains read-only unless both of these variables are explicitly set:
 
 ```text
+PIPU_MAINNET_LIQUIDITY_EXECUTE=true
 CONFIRM_MAINNET_POOL_CREATION=CREATE PIPU/BNB POOL ON BSC MAINNET
 ```
 
-These guards add friction; they are not substitutes for review. Do not set either confirmation value or run either command until all checks are complete and the launch has been explicitly approved.
+These guards add friction; they are not substitutes for review. Do not enable execution until all checks are complete and the launch has been explicitly approved.
 
 Token deployment does not create liquidity. Liquidity creation does not lock LP tokens. Neither script provides vesting or multisig custody.
