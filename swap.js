@@ -54,6 +54,7 @@ let chartLoaded = false;
 let chartLoading = false;
 let lastScannedBlock = PAIR_CREATED_BLOCK - 1;
 const cachedTrades = [];
+const seenLogIds = new Set();
 const blockTimes = new Map();
 let volumeSeries;
 if (chartNode) {
@@ -95,7 +96,8 @@ async function loadCandles(force = false) {
   chartLoading = true;
   try {
     const latestBlock = await readProvider.getBlockNumber();
-    const firstBlock = lastScannedBlock + 1;
+    // Re-scan a small overlap so temporarily delayed RPC log indexing cannot hide a fresh trade.
+    const firstBlock = Math.max(PAIR_CREATED_BLOCK, lastScannedBlock - 12);
     const chunkSize = 1500;
     let scannedThrough = lastScannedBlock;
     for (let from = firstBlock; from <= latestBlock; from += chunkSize) {
@@ -108,6 +110,9 @@ async function loadCandles(force = false) {
         toBlock: to
       });
       for (const log of logs) {
+        const logId = log.transactionHash + ":" + (log.index ?? 0);
+        if (seenLogIds.has(logId)) continue;
+        seenLogIds.add(logId);
         const parsed = pairInterface.parseLog(log);
         const a0In = parsed.args.amount0In;
         const a1In = parsed.args.amount1In;
