@@ -4,6 +4,7 @@ const CHAIN_ID = 56;
 const CHAIN_HEX = "0x38";
 const RPC = "https://bsc-dataseed.bnbchain.org";
 const PAIR = "0xbc6ed2258a0a62c10fc4702f8ffb1bc4b8338569";
+const EXPECTED_TOKEN = "0x4772e5da6ff024841104eddd89a36a89b20fc18c";
 const ROUTER = "0x10ED43C718714eb63d5aA57B78B54704E256024E";
 const FACTORY = "0xcA143Ce32Fe78f1f7019d7d551a6402fC5350c73";
 const WBNB = "0xbb4CdB9CBd36B01bD1cBaEBF2De08d9173bc095c";
@@ -52,6 +53,7 @@ async function validatePool(){
   const candidates=[a0,a1].filter(a=>a.toLowerCase()!==WBNB.toLowerCase());
   if(candidates.length!==1||![a0,a1].some(a=>a.toLowerCase()===WBNB.toLowerCase()))throw new Error("Pair 的两个资产与 WBNB 不匹配，已停止交易。");
   tokenAddress=ethers.getAddress(candidates[0]);
+  if(tokenAddress.toLowerCase()!==EXPECTED_TOKEN)throw new Error("池子中的代币地址与官方 PIPU 主网合约不符，已停止交易。");
   token=new ethers.Contract(tokenAddress,tokenAbi,provider);
   const [symbol,decimals,supply,factoryOfRouter,wethOfRouter,factoryPair]=await Promise.all([
     token.symbol(),token.decimals(),token.totalSupply(),
