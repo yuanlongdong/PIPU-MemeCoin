@@ -49,10 +49,11 @@ async function main() {
   if (!signer) throw new Error("No signer configured. Set DEPLOYER_PRIVATE_KEY in the GitHub secret/environment.");
   const signerAddress = await signer.getAddress();
   const lpRecipientRaw = process.env.LP_RECIPIENT?.trim() || signerAddress;
-  if (!ethers.isAddress(lpRecipientRaw) || lpRecipientRaw === ethers.ZeroAddress) {
-    throw new Error("LP_RECIPIENT is not a valid non-zero address.");
+  if (!ethers.isAddress(lpRecipientRaw)) {
+    throw new Error("LP_RECIPIENT is not a valid address.");
   }
   const lpRecipient = ethers.getAddress(lpRecipientRaw);
+  if (lpRecipient === ethers.ZeroAddress) throw new Error("LP_RECIPIENT cannot be the zero address.");
 
   const pipuAmountText = required("PIPU_LIQUIDITY_AMOUNT");
   const tbnbAmountText = required("TBNB_LIQUIDITY_AMOUNT");
@@ -138,7 +139,8 @@ async function main() {
   console.log("LP recipient:", lpRecipient);
   console.log("PIPU amount:", pipuAmountText);
   console.log("tBNB amount:", tbnbAmountText);
-  console.log("Implied initial ratio:", (Number(tbnbAmountText) / Number(pipuAmountText)).toString(), "tBNB per PIPU");
+  const pipuPerTbnb = pipuAmount * 10n ** 18n / tbnbAmount;
+  console.log("Implied initial ratio:", ethers.formatUnits(pipuPerTbnb, 18), "PIPU per tBNB");
   console.log("Router:", ROUTER_ADDRESS);
   console.log("Factory:", FACTORY_ADDRESS);
   console.log("Existing pair:", pairAddress);
