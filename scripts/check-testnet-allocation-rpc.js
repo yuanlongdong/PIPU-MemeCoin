@@ -1,4 +1,5 @@
 const RPCS = [
+  "https://bsc-prebsc-dataseed.bnbchain.org",
   "https://bsc-testnet-dataseed.bnbchain.org",
   "https://data-seed-prebsc-1-s1.bnbchain.org:8545"
 ];
@@ -28,23 +29,10 @@ async function rpc(url, method, params) {
 
 async function check(url) {
   const latest = await rpc(url, "eth_blockNumber", []);
-  const latestCode = await rpc(url, "eth_getCode", [TOKEN, latest]);
-  if (!latestCode || latestCode === "0x") throw new Error("contract bytecode unavailable at latest block");
-
-  let low = 0n;
-  let high = BigInt(latest);
-  while (low < high) {
-    const mid = (low + high) / 2n;
-    const code = await rpc(url, "eth_getCode", [TOKEN, "0x" + mid.toString(16)]);
-    if (code && code !== "0x") high = mid;
-    else low = mid + 1n;
-  }
-
-  const block = "0x" + low.toString(16);
   const logs = await rpc(url, "eth_getLogs", [{
     address: TOKEN,
-    fromBlock: block,
-    toBlock: block,
+    fromBlock: "0x0",
+    toBlock: latest,
     topics: [TRANSFER_TOPIC, ZERO_TOPIC]
   }]);
 
