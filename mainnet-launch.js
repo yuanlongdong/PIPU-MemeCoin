@@ -86,13 +86,27 @@ function showStoredDeployment() {
   catch { saved = null; }
   if (!saved?.tokenAddress) return;
   $("deploy").disabled = true;
-  $("liquidity").disabled = saved.status !== "confirmed";
+  $("liquidity").disabled = saved.status !== "confirmed" || Boolean(saved.liquidityTx && saved.liquidityStatus !== "failed");
   const node = $("deployment-result");
   node.replaceChildren(
     document.createTextNode(saved.status === "confirmed" ? "已确认的主网合约：" : "部署交易待核验，暂不允许重复部署："),
     addressLink(saved.tokenAddress)
   );
   if (saved.deployTx) node.append(document.createTextNode(" · "), txLink(saved.deployTx));
+  if (saved.liquidityTx) node.append(document.createTextNode(" · 建池交易："), txLink(saved.liquidityTx));
+}
+async function recoverPendingLiquidity() {
+  let saved;
+  try { saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null"); }
+  catch { return; }
+  if (!saved?.liquidityTx || saved.liquidityStatus !== "pending") return;
+  const receipt = await provider.getTransactionReceipt(saved.liquidityTx);
+  if (!receipt) return;
+  const next = { ...saved, liquidityStatus: receipt.status === 1 ? "confirmed" : "failed" };
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+  showStoredDeployment();
+  if (receipt.status === 1) setResult("liquidity-result", "建池交易已确认：" + saved.liquidityTx, "success");
+  else setResult("liquidity-result", "建池交易失败，可重新检查余额和授权后再试。", "error");
 }
 async function recoverPendingDeployment() {
   let saved;
@@ -229,6 +243,7 @@ async function connectWallet() {
     setStatus("已连接 BNB Smart Chain 主网。请核对下面五个分配地址。", "success");
     showStoredDeployment();
     await recoverPendingDeployment();
+    await recoverPendingLiquidity();
   } catch (error) {
     setStatus(error?.shortMessage || error?.message || "钱包连接失败", "error");
   }
@@ -320,7 +335,8 @@ async function deployToken() {
     setResult("deployment-result", error?.shortMessage || error?.message || "部署失败", "error");
     setStatus(error?.shortMessage || error?.message || "部署失败", "error");
   } finally {
-    $("deploy").disabled = !account || recipients.length !== 5;
+    const current = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
+    $("deploy").disabled = !account || recipients.length !== 5 || Boolean(current?.tokenAddress);
   }
 }
 async function addLiquidity() {
@@ -328,6 +344,9 @@ async function addLiquidity() {
   const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
   if (!saved?.tokenAddress || saved.status !== "confirmed") {
     throw new Error("尚未找到已确认的 PIPU 主网合约地址");
+  }
+  if (saved.liquidityStatus === "pending" || saved.liquidityStatus === "confirmed") {
+    throw new Error("本地已记录建池交易，不会重复添加流动性。请先核对交易回执。");
   }
   $("liquidity").disabled = true;
   try {
@@ -429,6 +448,10 @@ async function addLiquidity() {
       tokenAddress, PIPU_AMOUNT, minPipu, minBnb, account, deadline,
       { value: BNB_AMOUNT }
     );
+    const pendingState = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({
+      ...pendingState, liquidityTx: tx.hash, liquidityStatus: "pending"
+    }));
     setResult("liquidity-result", "建池交易已提交：" + tx.hash);
     const receipt = await tx.wait();
     if (!receipt || receipt.status !== 1) throw new Error("建池交易未成功");
@@ -437,6 +460,11 @@ async function addLiquidity() {
     pair = new ethers.Contract(finalPairAddress, PAIR_ABI, provider);
     const lpAfter = await pair.balanceOf(account);
     if (lpAfter <= lpBefore) throw new Error("交易已确认，但未检测到 LP 余额增加，请人工核对交易");
+    const latestState = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({
+      ...latestState, liquidityStatus: "confirmed", liquidityPair: finalPairAddress,
+      liquidityLP: ethers.formatEther(lpAfter - lpBefore)
+    }));
     const result = $("liquidity-result");
     result.replaceChildren(
       document.createTextNode("流动性已添加。LP 增加 " + ethers.formatEther(lpAfter - lpBefore) + " · "),
@@ -450,7 +478,8 @@ async function addLiquidity() {
     setResult("liquidity-result", error?.shortMessage || error?.reason || error?.message || "建池失败", "error");
     setStatus(error?.shortMessage || error?.reason || error?.message || "建池失败", "error");
   } finally {
-    $("liquidity").disabled = !account;
+    const latest = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
+    $("liquidity").disabled = !account || Boolean(latest?.liquidityTx && latest.liquidityStatus !== "failed");
   }
 }
 
