@@ -193,6 +193,14 @@ async function main() {
     return;
   }
 
+  // Record the recipient's LP balance before the transaction so the result reports
+  // LP minted by this add-liquidity operation, not unrelated historical holdings.
+  let lpBalanceBefore = 0n;
+  if (pairAddress !== ethers.ZeroAddress) {
+    const existingPair = new ethers.Contract(pairAddress, PAIR_ABI, ethers.provider);
+    lpBalanceBefore = await existingPair.balanceOf(lpRecipient);
+  }
+
   const currentAllowance = await token.allowance(signerAddress, ROUTER_ADDRESS);
   if (currentAllowance < pipuAmount) {
     const approveTx = await token.approve(ROUTER_ADDRESS, pipuAmount);
@@ -252,7 +260,15 @@ async function main() {
   console.log("Pair explorer:", `https://bscscan.com/address/${finalPairAddress}`);
   console.log("Transaction:", `https://bscscan.com/tx/${tx.hash}`);
   console.log("Reserves:", ethers.formatEther(finalReservePipu), "PIPU /", ethers.formatEther(finalReserveWbnb), "WBNB");
-  console.log("LP token balance:", ethers.formatEther(lpBalance));
+  if (lpBalance < lpBalanceBefore) {
+    throw new Error("Post-transaction LP balance is lower than the recorded pre-transaction balance.");
+  }
+  const lpMinted = lpBalance - lpBalanceBefore;
+  if (lpMinted === 0n) {
+    throw new Error("Liquidity transaction succeeded but no LP token balance increase was detected. Verify the transaction and LP recipient before retrying.");
+  }
+  console.log("LP minted by this transaction:", ethers.formatEther(lpMinted));
+  console.log("LP recipient total balance:", ethers.formatEther(lpBalance));
   console.log("LP recipient:", lpRecipient);
 }
 
