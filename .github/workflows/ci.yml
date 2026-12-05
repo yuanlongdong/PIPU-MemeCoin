@@ -33,6 +33,7 @@ jobs:
       - name: Check deployment and Merkle generator script syntax
         run: |
           node --check scripts/deploy.js
+          node --check scripts/deploy-airdrop-vesting.js
           node --check scripts/generate-airdrop-merkle.js
       - name: Enforce English-only website copy
         run: |
