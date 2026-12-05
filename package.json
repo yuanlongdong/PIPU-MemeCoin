@@ -8,6 +8,7 @@
     "compile": "hardhat compile",
     "test": "hardhat test",
     "deploy:testnet": "hardhat run scripts/deploy.js --network bscTestnet",
+    "deploy:check:mainnet": "hardhat run scripts/deploy-mainnet.js --build-profile production --network bscMainnet",
     "deploy:mainnet": "hardhat run scripts/deploy-mainnet.js --build-profile production --network bscMainnet",
     "wallets:testnet": "node scripts/generate-testnet-wallets.js",
     "deploy:vesting:testnet": "hardhat run scripts/deploy-airdrop-vesting.js --network bscTestnet",
