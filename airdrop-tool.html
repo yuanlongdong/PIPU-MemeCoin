@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&family=Space+Grotesk:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=20261205-8">
+<link rel="stylesheet" href="style.css?v=20261206-1">
 <style>
 .airdrop-wrap{max-width:1100px;margin:0 auto;padding:56px 24px 90px;color:#f5edff}
 .airdrop-kicker{font:12px 'Press Start 2P';color:#f5c96b;line-height:1.8}
@@ -48,7 +48,7 @@
 <main class="airdrop-wrap">
 <p class="airdrop-kicker">PIPU COMMUNITY TOOL · BNB SMART CHAIN</p>
 <h1>PancakeSwap Activity Research</h1>
-<p class="airdrop-lead">Review wallets that traded on PancakeSwap V2/V3 during the last 7 days. This tool aggregates trader addresses, removes duplicates and filters contract accounts before exporting a review CSV.</p>
+<p class="airdrop-lead">Review wallets that traded on PancakeSwap V2/V3 during the last 7 days. This tool reads trader addresses from Bitquery Trading.Trades, deduplicates swap legs, checks contract accounts through BSC RPC and exports a review CSV.</p>
 <section class="airdrop-panel">
 <h2>DATA SOURCE</h2>
 <div class="airdrop-grid">
@@ -60,7 +60,7 @@
 <button class="airdrop-btn" id="scanBtn">Scan PancakeSwap wallets</button>
 <button class="airdrop-btn secondary" id="csvBtn" disabled>Export review CSV</button>
 </div>
-<div class="airdrop-status" id="status" role="status" aria-live="polite">Ready. The scan covers PancakeSwap V2 and V3 on BNB Smart Chain, last 168 hours. Your API token is used only in this browser session and is not saved by this page.</div>
+<div class="airdrop-status" id="status" role="status" aria-live="polite">Ready. The scan covers PancakeSwap V2 and V3 on BNB Smart Chain, last 168 hours. The token is sent from this browser directly to Bitquery Asia for API requests; this page does not store it. Do not use a token that has been shared publicly.</div>
 <div class="airdrop-stats">
 <div class="airdrop-stat"><small>Unique trader addresses</small><strong id="uniqueCount">—</strong></div>
 <div class="airdrop-stat"><small>EOA candidates</small><strong id="candidateCount">—</strong></div>
@@ -70,7 +70,7 @@
 <div class="airdrop-table-wrap">
 <table class="airdrop-table"><thead><tr><th>Wallet</th><th>Swaps (7d)</th><th>USD volume</th><th>DEX</th><th>Status</th></tr></thead><tbody id="rows"><tr><td colspan="5">No scan results yet.</td></tr></tbody></table>
 </div>
-<p class="airdrop-note"><strong>Important:</strong> This is an activity-based candidate list, not a verified list of unique people or consenting recipients. A wallet can be controlled by a bot, exchange or one person with multiple addresses. Do not use this list to manufacture holder counts or send unsolicited tokens. Use an opt-in claim campaign and manually review recipients. Bitquery may impose plan limits; results are capped at 10,000 grouped trader rows per factory in this browser version. If the result reaches the cap, it is incomplete.</p>
+<p class="airdrop-note"><strong>Important:</strong> This is an activity-based candidate list, not a verified list of unique people or consenting recipients. A wallet can be controlled by a bot, exchange or one person with multiple addresses. Do not use this list to manufacture holder counts or send unsolicited tokens. Use an opt-in claim campaign and manually review recipients. Bitquery may impose plan limits; each 6-hour query is capped at 10,000 raw trade rows. If any window reaches the cap, the scan stops and refuses to export potentially incomplete results. USD volume uses the quote leg and may be unavailable for some swaps.</p>
 </section>
 </main>
 <footer><span>PIPU</span><small>© 2026 PIPU. All rights reserved.</small><p>Experimental community research tool. No investment value or airdrop eligibility is guaranteed.</p></footer>
@@ -78,114 +78,36 @@
 const menu=document.querySelector('.menu'),nav=document.querySelector('.header nav');
 menu?.addEventListener('click',()=>{const open=menu.getAttribute('aria-expanded')==='true';menu.setAttribute('aria-expanded',String(!open));nav.classList.toggle('open',!open)});
 nav?.querySelectorAll('a').forEach(a=>a.addEventListener('click',()=>{nav.classList.remove('open');menu.setAttribute('aria-expanded','false')}));
-const FACTORIES=[
-{name:'PancakeSwap V2',address:'0xca143ce32fe78f1f7019d7d551a6402fc5350c73'},
-{name:'PancakeSwap V3',address:'0x0bfbcf9fa4f9c56b0f40a671ad40e0805a091865'}
-];
-const EXCLUDED=new Set([
-'0x0000000000000000000000000000000000000000',
-'0x000000000000000000000000000000000000dead',
-'0x10ed43c718714eb63d5aa57b78b54704e256024e',
-'0x1b81d678ffb9c0263b24a97847620c99d213eb14',
-'0x13f4ea83d0bd40e75c8222255bc855a974568dd4',
-'0x1a0a18ac4becddbd6389559687d1a73d8927e416',
-'0xd9c500dff816a1da21a48a732d3498bf09dc9aeb',
-'0xca143ce32fe78f1f7019d7d551a6402fc5350c73',
-'0x0bfbcf9fa4f9c56b0f40a671ad40e0805a091865'
-]);
-let exportRows=[];
-const $=id=>document.getElementById(id);
+const FACTORIES=[{name:'PancakeSwap V2',address:'0xca143ce32fe78f1f7019d7d551a6402fc5350c73'},{name:'PancakeSwap V3',address:'0x0bfbcf9fa4f9c56b0f40a671ad40e0805a091865'}];
+const EXCLUDED=new Set(['0x0000000000000000000000000000000000000000','0x000000000000000000000000000000000000dead','0x10ed43c718714eb63d5aa57b78b54704e256024e','0x1b81d678ffb9c0263b24a97847620c99d213eb14','0x13f4ea83d0bd40e75c8222255bc855a974568dd4','0x1a0a18ac4becddbd6389559687d1a73d8927e416','0xd9c500dff816a1da21a48a732d3498bf09dc9aeb','0xca143ce32fe78f1f7019d7d551a6402fc5350c73','0x0bfbcf9fa4f9c56b0f40a671ad40e0805a091865']);
+const BITQUERY_ENDPOINT='https://asia.streaming.bitquery.io/graphql';
+let exportRows=[]; const $=id=>document.getElementById(id);
 function setStatus(s){$('status').textContent=s}
 function escapeCsv(v){return '"'+String(v??'').replaceAll('"','""')+'"'}
 async function queryFactory(factory,token,since,till){
-const query=`{
- EVM(dataset: combined, network: bsc) {
-  DEXTradeByTokens(
-   limit: {count: 10000}
-   orderBy: {descendingByField: "volumeUsd"}
-   where: {
-    TransactionStatus: {Success: true}
-    Block: {Time: {since: "${since}", till: "${till}"}}
-    Trade: {
-     Dex: {OwnerAddress: {is: "${factory.address}"}}
-     PriceAsymmetry: {lt: 0.1}
-    }
-   }
-  ) {
-   Transaction {From}
-   trades: count
-   volumeUsd: sum(of: Trade_Side_AmountInUSD)
-  }
- }
-}`;
-const response=await fetch('https://streaming.bitquery.io/graphql',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+token},body:JSON.stringify({query})});
-const data=await response.json();
-if(!response.ok||data.errors)throw new Error(factory.name+': '+JSON.stringify(data.errors||data).slice(0,700));
-return data.data?.EVM?.DEXTradeByTokens||[];
+ const query='query PIPUPancakeWalletScan { Trading { Trades(limit: {count: 10000}, orderBy: [{ascending: Block_Time}], where: {Block: {Time: {since: "'+since+'", till: "'+till+'"}}, Pair: {Market: {NetworkBid: {is: "bid:bsc"}, Address: {is: "'+factory.address+'"}}}}) { Trader { Address } TransactionHeader { Hash } Side Amounts { Base } AmountsInUsd { Quote } Block { Time } Pair { Market { Address } } } } }';
+ const response=await fetch(BITQUERY_ENDPOINT,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+token},body:JSON.stringify({query})});
+ const raw=await response.text(); let data; try{data=JSON.parse(raw)}catch{throw new Error(factory.name+': non-JSON response, HTTP '+response.status)}
+ if(!response.ok||data.errors)throw new Error(factory.name+': '+JSON.stringify(data.errors||data).slice(0,900));
+ const rows=data.data?.Trading?.Trades; if(!Array.isArray(rows))throw new Error(factory.name+': Trading.Trades array missing'); return rows;
 }
-async function isContract(address,rpc){
-const r=await fetch(rpc,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({jsonrpc:'2.0',id:1,method:'eth_getCode',params:[address,'latest']})});
-if(!r.ok)throw new Error('RPC HTTP '+r.status);
-const j=await r.json();
-if(j.error)throw new Error(j.error.message||'eth_getCode failed');
-return j.result!=='0x'&&j.result!=='0x0';
-}
+async function isContract(address,rpc){const r=await fetch(rpc,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({jsonrpc:'2.0',id:1,method:'eth_getCode',params:[address,'latest']})});if(!r.ok)throw new Error('RPC HTTP '+r.status);const j=await r.json();if(j.error||typeof j.result!=='string')throw new Error(j.error?.message||'Invalid eth_getCode response');return j.result!=='0x'&&j.result!=='0x0'}
 async function scan(){
-const token=$('apiToken').value.trim(),rpc=$('rpcUrl').value.trim(),min=Number($('minTrades').value);
-if(!token){setStatus('Please enter your own Bitquery API token.');return}
-if(!rpc){setStatus('Please enter a BSC RPC URL.');return}
-$('scanBtn').disabled=true;$('csvBtn').disabled=true;exportRows=[];
-$('threshold').textContent=min;setStatus('Scanning the last 7 days in 6-hour time slices. This runs 56 queries (28 per factory) and may take a few minutes…');
-try{
-const all=new Map();
-const endMs=Date.now(),startMs=endMs-7*24*60*60*1000,sliceMs=6*60*60*1000;
-const slices=[];
-for(let t=startMs;t<endMs;t+=sliceMs){
- const a=new Date(t),b=new Date(Math.min(t+sliceMs,endMs));
- slices.push({since:a.toISOString(),till:b.toISOString()});
+ const token=$('apiToken').value.trim(),rpc=$('rpcUrl').value.trim(),min=Number($('minTrades').value);if(!token){setStatus('Please enter your Bitquery token.');return}if(!rpc){setStatus('Please enter a BSC RPC URL.');return}
+ $('scanBtn').disabled=true;$('csvBtn').disabled=true;exportRows=[];$('threshold').textContent=min;$('rows').innerHTML='<tr><td colspan="5">Scanning…</td></tr>';setStatus('Connecting to Bitquery Asia. Scanning 7 days in 6-hour windows (up to 56 queries)…');
+ try{
+  const swaps=new Map(),end=Date.now(),begin=end-7*24*60*60*1000,step=6*60*60*1000,slices=[];for(let t=begin;t<end;t+=step)slices.push({since:new Date(t).toISOString(),till:new Date(Math.min(t+step,end)).toISOString()});
+  let completed=0;for(const factory of FACTORIES){for(const slice of slices){completed++;setStatus('Bitquery '+completed+'/'+(FACTORIES.length*slices.length)+' · '+factory.name+' · '+slice.since);const rows=await queryFactory(factory,token,slice.since,slice.till);if(rows.length>=10000)throw new Error(factory.name+' hit 10,000 rows in a 6-hour window. Scan stopped; no incomplete CSV was created.');
+   for(const row of rows){const address=row.Trader?.Address,hash=row.TransactionHeader?.Hash,side=row.Side,base=row.Amounts?.Base;if(!address||!/^0x[a-fA-F0-9]{40}$/.test(address)||!hash)continue;const wallet=address.toLowerCase();if(EXCLUDED.has(wallet))continue;const key=[String(hash).toLowerCase(),wallet,String(side||''),String(base||'')].join(':');if(swaps.has(key))continue;const usd=Number(row.AmountsInUsd?.Quote||0);swaps.set(key,{address,wallet,usd:Number.isFinite(usd)?usd:0,dex:factory.name});}
+  }}
+  const all=new Map();for(const s of swaps.values()){if(!all.has(s.wallet))all.set(s.wallet,{address:s.address,trades:0,volume:0,dexes:new Set()});const w=all.get(s.wallet);w.trades++;w.volume+=s.usd;w.dexes.add(s.dex)}
+  $('uniqueCount').textContent=all.size.toLocaleString();const candidates=[...all.values()].filter(x=>x.trades>=min);setStatus('Found '+swaps.size+' deduplicated swap legs across '+all.size+' wallets. Checking contracts…');
+  let contracts=0,unknown=0,done=0;const accepted=[];for(let i=0;i<candidates.length;i+=8){const batch=candidates.slice(i,i+8);const checks=await Promise.all(batch.map(async w=>{try{return {contract:await isContract(w.address,rpc)}}catch(e){return {error:e.message}}}));batch.forEach((r,j)=>{done++;if(r.contract)contracts++;else if(r.error){unknown++;accepted.push({...batch[j],flag:'RPC_CHECK_FAILED'})}else accepted.push({...batch[j],flag:'MANUAL_REVIEW'})});setStatus('Checking contract addresses '+done+'/'+candidates.length)}
+  exportRows=accepted.sort((x,y)=>y.trades-x.trades).map(w=>({address:w.address,trades:w.trades,volumeUsd:w.volume.toFixed(4),dex:[...w.dexes].join('|'),reviewStatus:w.flag}));$('candidateCount').textContent=exportRows.length.toLocaleString();$('contractCount').textContent=contracts.toLocaleString();
+  $('rows').innerHTML=exportRows.slice(0,100).map(w=>'<tr><td>'+w.address+'</td><td>'+w.trades+'</td><td>$'+Number(w.volumeUsd).toLocaleString(undefined,{maximumFractionDigits:2})+'</td><td>'+w.dex+'</td><td>'+w.reviewStatus+'</td></tr>').join('')||'<tr><td colspan="5">No candidates matched.</td></tr>'; $('csvBtn').disabled=!exportRows.length;setStatus('Finished: '+exportRows.length+' candidate wallets, '+contracts+' contracts filtered, '+unknown+' RPC checks need manual review. CSV contains all candidates.');
+ }catch(e){$('rows').innerHTML='<tr><td colspan="5">Scan failed. No CSV exported.</td></tr>';setStatus('Scan failed: '+e.message)}finally{$('scanBtn').disabled=false}
 }
-let completed=0;
-for(const f of FACTORIES){
-for(const slice of slices){
-setStatus('Querying '+f.name+' · '+(completed+1)+'/'+(FACTORIES.length*slices.length)+' time slices…');
-const items=await queryFactory(f,token,slice.since,slice.till);
-if(items.length>=10000)throw new Error(f.name+' 在 '+slice.since+' 至 '+slice.till+' 这个 6 小时分段达到 10,000 行上限。为避免漏数据，本次不导出；请将分段改为 1 小时后重试。');
-for(const x of items){
-const raw=x.Transaction?.From;
-if(!raw||!/^0x[a-fA-F0-9]{40}$/.test(raw))continue;
-const key=raw.toLowerCase();if(EXCLUDED.has(key))continue;
-if(!all.has(key))all.set(key,{address:raw,trades:0,volume:0,dexes:new Set()});
-const w=all.get(key);w.trades+=Number(x.trades||0);w.volume+=Number(x.volumeUsd||0);w.dexes.add(f.name);
-}
-completed++;
-}
-}
-$('uniqueCount').textContent=all.size.toLocaleString();
-const candidates=[...all.values()].filter(x=>x.trades>=min);
-setStatus('Found '+all.size+' unique trader addresses. Checking which are contract accounts…');
-let done=0,contracts=0;const accepted=[];
-for(let i=0;i<candidates.length;i+=8){
-const batch=candidates.slice(i,i+8);
-const checks=await Promise.all(batch.map(async w=>{try{return await isContract(w.address,rpc)}catch(e){console.warn(e);return true}}));
-batch.forEach((w,j)=>{done++;if(checks[j])contracts++;else accepted.push(w)});
-setStatus('Checking contract addresses: '+done+'/'+candidates.length);
-}
-exportRows=accepted.sort((a,b)=>b.trades-a.trades).map(w=>({address:w.address,trades:w.trades,volumeUsd:w.volume.toFixed(4),dex:[...w.dexes].join('|'),reviewStatus:'MANUAL_REVIEW'}));
-$('candidateCount').textContent=exportRows.length.toLocaleString();
-$('contractCount').textContent=contracts.toLocaleString();
-$('rows').innerHTML=exportRows.slice(0,100).map(w=>'<tr><td>'+w.address+'</td><td>'+w.trades+'</td><td>$'+Number(w.volumeUsd).toLocaleString(undefined,{maximumFractionDigits:2})+'</td><td>'+w.dex+'</td><td>Review</td></tr>').join('')||'<tr><td colspan="5">No candidates matched.</td></tr>';
-$('csvBtn').disabled=!exportRows.length;
-setStatus('Scan complete. '+exportRows.length+' EOA candidates passed the selected minimum activity filter. Preview shows up to 100 rows; CSV exports all candidates.');
-}catch(e){setStatus('Scan failed: '+e.message)}
-finally{$('scanBtn').disabled=false}
-}
-function exportCsv(){
-if(!exportRows.length)return;
-const header=['address','swaps_last_7d','volume_usd','dex','review_status'];
-const lines=[header.join(','),...exportRows.map(x=>[x.address,x.trades,x.volumeUsd,escapeCsv(x.dex),x.reviewStatus].join(','))];
-const blob=new Blob(['\uFEFF'+lines.join('\r\n')],{type:'text/csv;charset=utf-8'});
-const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='pipu-pancakeswap-7d-candidates.csv';a.click();URL.revokeObjectURL(url);
-}
+function exportCsv(){if(!exportRows.length)return;const header=['address','unique_swap_legs_last_7d','usd_volume_quote_leg','dex','review_status'];const lines=[header.join(','),...exportRows.map(x=>[escapeCsv(x.address),x.trades,x.volumeUsd,escapeCsv(x.dex),escapeCsv(x.reviewStatus)].join(','))];const blob=new Blob(['\uFEFF'+lines.join('\r\n')],{type:'text/csv;charset=utf-8'});const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='pipu-pancakeswap-7d-candidates.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
 $('scanBtn').addEventListener('click',scan);$('csvBtn').addEventListener('click',exportCsv);
 $('minTrades').addEventListener('change',e=>$('threshold').textContent=e.target.value);
 </script>
