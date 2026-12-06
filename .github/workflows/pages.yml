@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - 'index.html'
+      - 'airdrop-tool.html'
       - 'style.css'
       - 'swap.html'
       - 'swap.css'
