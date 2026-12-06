@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&family=Space+Grotesk:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=20261206-1">
+<link rel="stylesheet" href="style.css?v=20261206-2">
 <style>
 .airdrop-wrap{max-width:1100px;margin:0 auto;padding:56px 24px 90px;color:#f5edff}
 .airdrop-kicker{font:12px 'Press Start 2P';color:#f5c96b;line-height:1.8}
@@ -87,7 +87,15 @@ function escapeCsv(v){return '"'+String(v??'').replaceAll('"','""')+'"'}
 async function queryFactory(factory,token,since,till){
  const query='query PIPUPancakeWalletScan { Trading { Trades(limit: {count: 10000}, orderBy: [{ascending: Block_Time}], where: {Block: {Time: {since: "'+since+'", till: "'+till+'"}}, Pair: {Market: {NetworkBid: {is: "bid:bsc"}, Address: {is: "'+factory.address+'"}}}}) { Trader { Address } TransactionHeader { Hash } Side Amounts { Base } AmountsInUsd { Quote } Block { Time } Pair { Market { Address } } } } }';
  const response=await fetch(BITQUERY_ENDPOINT,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+token},body:JSON.stringify({query})});
- const raw=await response.text(); let data; try{data=JSON.parse(raw)}catch{throw new Error(factory.name+': non-JSON response, HTTP '+response.status)}
+ const raw=await response.text(); let data=null;
+ try{data=JSON.parse(raw)}catch{
+  const body=raw.trim().replace(/\s+/g,' ').slice(0,240);
+  if(response.status===401)throw new Error('Bitquery HTTP 401 Unauthorized：Token 无效、已过期或已撤销。请到 Bitquery Authorization → Applications → Tokens 生成新的 Access Token，并粘贴完整的 ory_at_... Token。不要使用旧 Token。');
+  if(response.status===403)throw new Error('Bitquery HTTP 403 Forbidden：Token 已识别但请求被拒绝。请确认使用 V2 Access Token、账号/API 权限和亚洲节点。响应：'+body);
+  throw new Error('Bitquery HTTP '+response.status+'，返回内容不是 JSON：'+body);
+ }
+ if(response.status===401)throw new Error('Bitquery HTTP 401 Unauthorized：Token 无效、已过期或已撤销。请生成新的 V2 Access Token。');
+ if(response.status===403)throw new Error('Bitquery HTTP 403 Forbidden：请检查 Token 权限、接口套餐或节点地址。详情：'+JSON.stringify(data).slice(0,500));
  if(!response.ok||data.errors)throw new Error(factory.name+': '+JSON.stringify(data.errors||data).slice(0,900));
  const rows=data.data?.Trading?.Trades; if(!Array.isArray(rows))throw new Error(factory.name+': Trading.Trades array missing'); return rows;
 }
