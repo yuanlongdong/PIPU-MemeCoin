@@ -97,7 +97,7 @@ let exportRows=[];
 const $=id=>document.getElementById(id);
 function setStatus(s){$('status').textContent=s}
 function escapeCsv(v){return '"'+String(v??'').replaceAll('"','""')+'"'}
-async function queryFactory(factory,token){
+async function queryFactory(factory,token,since,till){
 const query=`{
  EVM(dataset: combined, network: bsc) {
   DEXTradeByTokens(
@@ -105,7 +105,7 @@ const query=`{
    orderBy: {descendingByField: "volumeUsd"}
    where: {
     TransactionStatus: {Success: true}
-    Block: {Time: {since_relative: {hours_ago: 168}}}
+    Block: {Time: {since: "${since}", till: "${till}"}}
     Trade: {
      Dex: {OwnerAddress: {is: "${factory.address}"}}
      PriceAsymmetry: {lt: 0.1}
@@ -135,19 +135,29 @@ const token=$('apiToken').value.trim(),rpc=$('rpcUrl').value.trim(),min=Number($
 if(!token){setStatus('Please enter your own Bitquery API token.');return}
 if(!rpc){setStatus('Please enter a BSC RPC URL.');return}
 $('scanBtn').disabled=true;$('csvBtn').disabled=true;exportRows=[];
-$('threshold').textContent=min;setStatus('Querying PancakeSwap V2 and V3 trades from the last 168 hours…');
+$('threshold').textContent=min;setStatus('Scanning the last 7 days in 6-hour time slices. This runs 56 queries (28 per factory) and may take a few minutes…');
 try{
 const all=new Map();
+const endMs=Date.now(),startMs=endMs-7*24*60*60*1000,sliceMs=6*60*60*1000;
+const slices=[];
+for(let t=startMs;t<endMs;t+=sliceMs){
+ const a=new Date(t),b=new Date(Math.min(t+sliceMs,endMs));
+ slices.push({since:a.toISOString(),till:b.toISOString()});
+}
+let completed=0;
 for(const f of FACTORIES){
-setStatus('Querying '+f.name+'…');
-const items=await queryFactory(f,token);
-if(items.length>=10000)throw new Error(f.name+' reached the 10,000-row cap. Export would be incomplete; narrow the query or use a paginated data plan.');
+for(const slice of slices){
+setStatus('Querying '+f.name+' · '+(completed+1)+'/'+(FACTORIES.length*slices.length)+' time slices…');
+const items=await queryFactory(f,token,slice.since,slice.till);
+if(items.length>=10000)throw new Error(f.name+' 在 '+slice.since+' 至 '+slice.till+' 这个 6 小时分段达到 10,000 行上限。为避免漏数据，本次不导出；请将分段改为 1 小时后重试。');
 for(const x of items){
 const raw=x.Transaction?.From;
 if(!raw||!/^0x[a-fA-F0-9]{40}$/.test(raw))continue;
 const key=raw.toLowerCase();if(EXCLUDED.has(key))continue;
 if(!all.has(key))all.set(key,{address:raw,trades:0,volume:0,dexes:new Set()});
 const w=all.get(key);w.trades+=Number(x.trades||0);w.volume+=Number(x.volumeUsd||0);w.dexes.add(f.name);
+}
+completed++;
 }
 }
 $('uniqueCount').textContent=all.size.toLocaleString();
